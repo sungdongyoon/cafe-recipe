@@ -17,5 +17,5 @@ export async function generateMetadata({
 export default async function CategoryPage({
   params,
 }: PageProps<"/products/[category]">) {
-  return <Home signedIn={false} category={await getCategory(params)} />;
+  return <Home category={await getCategory(params)} />;
 }

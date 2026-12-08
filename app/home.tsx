@@ -11,6 +11,8 @@ import {
   FiUser,
 } from "react-icons/fi";
 import Link from "next/link";
+import { browserAuth } from "../lib/auth/browser";
+import { hasPasswordLogin, isMember } from "../lib/auth/config";
 import { useEffect, useRef, useState } from "react";
 
 import {
@@ -65,13 +67,50 @@ function Wordmark() {
     </span>
   );
 }
-export default function Home({
-  signedIn,
-  category,
-}: {
-  signedIn: boolean;
-  category?: Group;
-}) {
+export default function Home({ category }: { category?: Group }) {
+  const [signedIn, setSignedIn] = useState(false);
+  const logoutDialog = useRef<HTMLDialogElement>(null);
+  const [logoutError, setLogoutError] = useState(false);
+
+  useEffect(() => {
+    let generation = 0;
+    const auth = browserAuth();
+    const { data } = auth.onAuthStateChange((_event, session) => {
+      const current = ++generation;
+      if (!session || !isMember(session.user)) {
+        setSignedIn(false);
+        return;
+      }
+      void auth.getClaims(session.access_token).then(({ data }) => {
+        if (current === generation)
+          setSignedIn(hasPasswordLogin(data?.claims.amr));
+      });
+    });
+    return () => {
+      generation++;
+      data.subscription.unsubscribe();
+    };
+  }, []);
+  async function logout() {
+    const progress = logoutDialog.current;
+    if (!progress || progress.open) return;
+    if (
+      !window.confirm(t("로그아웃 하시겠습니까?", "Would you like to log out?"))
+    )
+      return;
+    setLogoutError(false);
+    progress.showModal();
+    const [result] = await Promise.allSettled([
+      browserAuth().signOut({ scope: "local" }),
+      new Promise<void>((resolve) => window.setTimeout(resolve, 1000)),
+    ]);
+    if (result.status === "rejected" || result.value.error) {
+      progress.close();
+      setLogoutError(true);
+      return;
+    }
+    window.location.replace("/");
+  }
   const [lang, setLang] = useLanguage();
   const [page, setPage] = useState(1);
   const catalogHeading = useRef<HTMLHeadingElement>(null);
@@ -261,6 +300,14 @@ export default function Home({
                 >
                   <FiUser size={22} aria-hidden="true" />
                 </button>
+                {logoutError && (
+                  <p role="alert">
+                    {t(
+                      "로그아웃을 다시 시도해 주세요.",
+                      "Please try logging out again.",
+                    )}
+                  </p>
+                )}
                 {menu === "account" && (
                   <div className="dropdown">
                     {(
@@ -270,7 +317,14 @@ export default function Home({
                         ["로그아웃", "Log out"],
                       ] as const
                     ).map((a) => (
-                      <button key={a[0]} onClick={() => open({ account: a })}>
+                      <button
+                        key={a[0]}
+                        onClick={() =>
+                          a[0] === "로그아웃"
+                            ? void logout()
+                            : open({ account: a })
+                        }
+                      >
                         {a[lang]}
                       </button>
                     ))}
@@ -279,13 +333,9 @@ export default function Home({
               </div>
             ) : (
               <div className="account">
-                <button onClick={() => open({ account: login })}>
-                  {login[lang]}
-                </button>
+                <Link href="/login">{login[lang]}</Link>
                 <span>/</span>
-                <button onClick={() => open({ account: signup })}>
-                  {signup[lang]}
-                </button>
+                <Link href="/signup">{signup[lang]}</Link>
               </div>
             )}
             <div
@@ -425,11 +475,19 @@ export default function Home({
                   <h2>{labels[g][lang]}</h2>
                   <Link
                     className="inline-flex items-center gap-1"
+                    aria-label={
+                      g === "all"
+                        ? undefined
+                        : t(
+                            labels[g][0] + " 더 보기",
+                            "View more " + labels[g][1].toLowerCase(),
+                          )
+                    }
                     href={productListHref(g)}
                   >
                     {g === "all"
                       ? t("전체 상품 보기", "View all products")
-                      : labels[g][lang] + t(" 더 보기", " — view all")}{" "}
+                      : t("더 보기", "View more")}{" "}
                     <FiChevronRight size={16} aria-hidden="true" />
                   </Link>
                 </div>
@@ -472,6 +530,14 @@ export default function Home({
           </small>
         </div>
       </footer>
+      <dialog
+        ref={logoutDialog}
+        className="logout-progress"
+        aria-label={t("로그아웃 중", "Logging out")}
+        onCancel={(event) => event.preventDefault()}
+      >
+        <span className="logout-spinner" aria-hidden="true" />
+      </dialog>
       <dialog
         ref={dialog}
         onClose={() => setPanel(null)}
