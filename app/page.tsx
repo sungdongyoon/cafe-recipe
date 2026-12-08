@@ -1,7 +1,5 @@
-export default function Home() {
-  return (
-    <main>
-      <div>Hello world!</div>
-    </main>
-  );
+import Home from "./home";
+
+export default function Page() {
+  return <Home signedIn={false} />;
 }
