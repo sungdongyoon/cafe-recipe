@@ -86,6 +86,22 @@ const notices = [
 ];
 const login = ["로그인", "Log in"] as const,
   signup = ["회원가입", "Sign up"] as const;
+const countries = [
+  { language: 0, code: "kr", label: "KO" },
+  { language: 1, code: "us", label: "EN" },
+] as const;
+
+function LanguageLabel({ country }: { country: (typeof countries)[number] }) {
+  return (
+    <span className="inline-flex items-center gap-2">
+      <span
+        aria-hidden="true"
+        className={`country-flag flag-${country.code}`}
+      />
+      {country.label}
+    </span>
+  );
+}
 function Wordmark() {
   return (
     <span className="wordmark">
@@ -140,6 +156,29 @@ export default function Home({ signedIn }: { signedIn: boolean }) {
     setMenu("");
     setMobile(false);
     setPanel(content);
+  }
+  function dropdownEvents(name: string) {
+    return {
+      onPointerEnter: (e: React.PointerEvent<HTMLDivElement>) => {
+        if (e.pointerType === "mouse") setMenu(name);
+      },
+      onPointerLeave: (e: React.PointerEvent<HTMLDivElement>) => {
+        if (
+          e.pointerType === "mouse" &&
+          !e.currentTarget.querySelector(".dropdown :focus")
+        )
+          setMenu((current) => (current === name ? "" : current));
+      },
+      onBlur: (e: React.FocusEvent<HTMLDivElement>) => {
+        if (!e.currentTarget.contains(e.relatedTarget))
+          setMenu((current) => (current === name ? "" : current));
+      },
+    };
+  }
+  function toggleMenu(name: string, e: React.MouseEvent<HTMLButtonElement>) {
+    const mouse =
+      e.detail > 0 && (e.nativeEvent as PointerEvent).pointerType === "mouse";
+    setMenu((current) => (mouse || current !== name ? name : ""));
   }
   function cards(group: Group, limit: number = items.length) {
     return (
@@ -201,13 +240,13 @@ export default function Home({ signedIn }: { signedIn: boolean }) {
             aria-label={t("주 메뉴", "Main menu")}
             className={mobile ? "open" : ""}
           >
-            <div className="navdrop">
+            <div className="navdrop" {...dropdownEvents("recipe")}>
               <button
                 className="inline-flex items-center gap-1"
                 aria-expanded={menu === "recipe"}
-                onClick={() => setMenu(menu === "recipe" ? "" : "recipe")}
+                onClick={(e) => toggleMenu("recipe", e)}
               >
-                Recipe <FiChevronDown size={16} aria-hidden="true" />
+                Recipe
               </button>
               {menu === "recipe" && (
                 <div className="dropdown">
@@ -266,27 +305,51 @@ export default function Home({ signedIn }: { signedIn: boolean }) {
                 </button>
               </div>
             )}
-            <select
-              aria-label={t("언어 선택", "Language")}
-              value={lang}
-              onChange={(e) => setLang(e.target.value === "1" ? 1 : 0)}
+            <div
+              className="navdrop language-menu"
+              {...dropdownEvents("country")}
             >
-              <option value="0">한국어</option>
-              <option value="1">English</option>
-            </select>
+              <button
+                aria-label={
+                  t("언어 선택", "Select language") +
+                  ", " +
+                  countries[lang].label
+                }
+                className="inline-flex items-center gap-1"
+                aria-expanded={menu === "country"}
+                onClick={(e) => toggleMenu("country", e)}
+              >
+                <LanguageLabel country={countries[lang]} />
+                <FiChevronDown size={13} aria-hidden="true" />
+              </button>
+              {menu === "country" && (
+                <div className="dropdown">
+                  {countries.map((country) => (
+                    <button
+                      key={country.code}
+                      aria-current={lang === country.language || undefined}
+                      onClick={(e) => {
+                        e.currentTarget
+                          .closest(".navdrop")
+                          ?.querySelector("button")
+                          ?.focus();
+                        setLang(country.language);
+                        setMenu("");
+                      }}
+                    >
+                      <LanguageLabel country={country} />
+                    </button>
+                  ))}
+                </div>
+              )}
+            </div>
           </nav>
         </div>
       </header>
       <main>
         <section className="hero">
           <div className="hero-photo">
-            <Image
-              src="/photos/hero.jpg"
-              alt=""
-              fill
-              preload
-              sizes="(max-width: 680px) 100vw, 55vw"
-            />
+            <Image src="/photos/hero.jpg" alt="" fill preload sizes="100vw" />
           </div>
           <div className="hero-copy">
             <h1>{t("카페의 맛을 담은 레시피", "Recipes from the café")}</h1>
