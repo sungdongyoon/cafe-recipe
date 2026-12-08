@@ -23,3 +23,11 @@ Before finishing a change, run `pnpm exec prettier --write` on the Prettier-supp
 ## Icons
 
 Use React Icons for UI icons. Prefer the Feather family (`react-icons/fi`) for consistency. Center icons alongside their labels, hide decorative icons from assistive technology, and give icon-only controls an accessible name.
+
+## UI design rules
+
+- Define project colors in OKLCH. Use semantic tokens and check rendered text against its background for at least 4.5:1 contrast, including text over photography and interactive states.
+- Keep margins, padding and gaps on a 4px scale. Use a consistent typographic scale, deliberate weights and line heights. Use bounded CSS `clamp()` for fluid type instead of breakpoint-specific font sizes.
+- Animate only meaningful state changes, for 150–250ms. Use ease-out on entry and ease-in on exit. Respect reduced-motion preferences and avoid ornamental looping animations.
+- Use layout-shaped skeletons with a screen reader status for pending content. Prefer specific action labels that name the outcome.
+- When implementing dark mode, use dark gray surfaces and lower-chroma brand accents than in light mode. Recheck contrast for each foreground/background pair.
