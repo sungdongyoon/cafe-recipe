@@ -14,7 +14,9 @@ const tokens = {
   "--ink": foreground.neutral.primary,
   "--muted": foreground.neutral.secondary,
   "--line": line.neutral.secondaryOpaque,
-  "--brand": foreground.brand.primary,
+  "--brand": "#C6F24A",
+  "--paper": "#F7F7F3",
+  "--on-brand": "#19200E",
   "--radius": lightOriginTheme.radius[12],
 } as CSSProperties;
 
