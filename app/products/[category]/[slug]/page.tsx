@@ -1,5 +1,5 @@
 import { notFound } from "next/navigation";
-import Home from "../../../home";
+import Home from "../../../catalog-page";
 import { items, productSlug } from "../../../catalog";
 
 export function generateStaticParams() {

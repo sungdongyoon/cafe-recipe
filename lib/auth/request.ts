@@ -14,10 +14,10 @@ export function requestAuth(request: NextRequest) {
       },
     },
   });
-  function finish(path?: string) {
+  function finish(path?: string, headers = request.headers) {
     const response = path
       ? NextResponse.redirect(new URL(path, request.url))
-      : NextResponse.next({ request });
+      : NextResponse.next({ request: { headers } });
     for (const cookie of changes.cookies.getAll()) response.cookies.set(cookie);
     response.headers.set("Cache-Control", "private, no-store");
     return response;

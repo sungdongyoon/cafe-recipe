@@ -72,12 +72,13 @@ function Wordmark() {
 export default function Home({
   category,
   product,
+  initialMemberId,
 }: {
+  initialMemberId: string;
   category?: Group;
   product?: Product;
 }) {
-  const [memberId, setMemberId] = useState("");
-  const signedIn = Boolean(memberId);
+  const [memberId, setMemberId] = useState(initialMemberId);
   const logoutDialog = useRef<HTMLDialogElement>(null);
   const [logoutError, setLogoutError] = useState(false);
 
@@ -90,12 +91,17 @@ export default function Home({
         setMemberId("");
         return;
       }
-      void auth.getClaims(session.access_token).then(({ data }) => {
-        if (current === generation)
-          setMemberId(
-            hasPasswordLogin(data?.claims.amr) ? session.user.id : "",
-          );
-      });
+      void auth
+        .getClaims(session.access_token)
+        .then(({ data }) => {
+          if (current === generation)
+            setMemberId(
+              hasPasswordLogin(data?.claims.amr) ? session.user.id : "",
+            );
+        })
+        .catch(() => {
+          if (current === generation) setMemberId("");
+        });
     });
     return () => {
       generation++;
@@ -298,7 +304,7 @@ export default function Home({
             >
               {t("공지사항", "Notices")}
             </Link>
-            {signedIn ? (
+            {memberId ? (
               <div className="navdrop">
                 <button
                   aria-label={t("계정", "Account")}

@@ -1,6 +1,6 @@
 import { notFound } from "next/navigation";
 import { groups, labels } from "../../catalog";
-import Home from "../../home";
+import Home from "../../catalog-page";
 export function generateStaticParams() {
   return groups.filter((g) => g !== "all").map((category) => ({ category }));
 }
