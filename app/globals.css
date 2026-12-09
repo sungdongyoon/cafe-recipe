@@ -93,6 +93,10 @@ nav {
   font-weight: 550;
   font-size: 13px;
 }
+header nav {
+  font-size: 15px;
+  font-weight: 500;
+}
 nav button,
 nav a,
 .mobile-button {
@@ -101,7 +105,7 @@ nav a,
 .language-menu > button {
   position: relative;
   padding-inline: 16px 4px;
-  font-size: 12px;
+  font-size: inherit;
   font-weight: 500;
   color: inherit;
 }
@@ -213,10 +217,12 @@ p {
   margin: 0;
 }
 h1 {
-  max-width: 12ch;
   font-size: clamp(2rem, 1.75rem + 1vw, 2.5rem);
   text-wrap: balance;
   font-weight: 750;
+}
+h1:not(:where(.hero h1)) {
+  max-width: 12ch;
   letter-spacing: -0.055em;
   line-height: 1.12;
 }
@@ -444,7 +450,6 @@ dialog::backdrop {
   .hero-copy {
     padding-block: 48px 36px;
   }
-  .hero h1,
   .hero p {
     max-width: 100%;
   }
@@ -806,8 +811,8 @@ dialog.logout-progress {
   object-fit: cover;
 }
 .detail-seller strong {
-  font-size: 16px;
-  font-weight: 700;
+  font-size: 12px;
+  font-weight: 500;
 }
 .detail-info {
   padding-block: var(--detail-padding);
