@@ -3,6 +3,7 @@ import Home from "./home";
 import type { Group, Product } from "./catalog";
 
 export default async function CatalogPage(props: {
+  noticesPage?: boolean;
   category?: Group;
   product?: Product;
 }) {

@@ -28,22 +28,7 @@ import {
 import { useLanguage } from "./language";
 import ProductDetail from "./product-detail";
 type Panel = { account: Pair };
-const notices = [
-  {
-    title: ["카페 레시피 오픈 안내", "Welcome to Café Recipe"],
-    body: [
-      "원두와 음료, 디저트 레시피를 한곳에서 만나보세요.",
-      "Discover coffee beans, drinks and dessert recipes in one place.",
-    ],
-  },
-  {
-    title: ["판매자 등록 안내", "Seller registration guide"],
-    body: [
-      "상품을 판매하려면 회원가입 후 판매자 등록을 진행해 주세요.",
-      "Create an account and register as a seller to list your products.",
-    ],
-  },
-];
+import NoticeList from "./notice-list";
 const login = ["로그인", "Log in"] as const,
   signup = ["회원가입", "Sign up"] as const;
 const countries = [
@@ -72,9 +57,11 @@ function Wordmark() {
 export default function Home({
   category,
   product,
+  noticesPage = false,
   initialMemberId,
 }: {
   initialMemberId: string;
+  noticesPage?: boolean;
   category?: Group;
   product?: Product;
 }) {
@@ -236,7 +223,11 @@ export default function Home({
     <>
       <header
         ref={header}
-        className={product || category || scrolled || mobile ? "solid" : ""}
+        className={
+          noticesPage || product || category || scrolled || mobile
+            ? "solid"
+            : ""
+        }
       >
         <div className="bar">
           <Link href="/" aria-label={t("홈", "Home")}>
@@ -296,7 +287,8 @@ export default function Home({
               )}
             </div>
             <Link
-              href="/#notices"
+              href="/notices"
+              aria-current={noticesPage ? "page" : undefined}
               onClick={() => {
                 setMobile(false);
                 setMenu("");
@@ -397,7 +389,12 @@ export default function Home({
           </nav>
         </div>
       </header>
-      {product ? (
+      {noticesPage ? (
+        <main className="catalog wrap notices-page">
+          <h1>{t("공지사항", "Notices")}</h1>
+          <NoticeList full />
+        </main>
+      ) : product ? (
         <ProductDetail
           key={productHref(product)}
           product={product}
@@ -516,16 +513,17 @@ export default function Home({
               </section>
             ))}
             <section id="notices" className="shelf notices">
-              <h2>{t("공지사항", "Notices")}</h2>
-              {notices.map((n) => (
-                <details key={n.title[0]}>
-                  <summary className="items-center">
-                    {n.title[lang]}
-                    <FiChevronDown size={16} aria-hidden="true" />
-                  </summary>
-                  <p>{n.body[lang]}</p>
-                </details>
-              ))}
+              <div className="heading">
+                <h2>{t("공지사항", "Notices")}</h2>
+                <Link
+                  href="/notices"
+                  className="inline-flex items-center gap-1"
+                >
+                  {t("전체 보기", "View all")}
+                  <FiChevronRight size={16} aria-hidden="true" />
+                </Link>
+              </div>
+              <NoticeList />
             </section>
           </div>
         </main>

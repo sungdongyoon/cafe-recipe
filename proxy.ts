@@ -5,6 +5,7 @@ export async function proxy(request: NextRequest) {
   const { auth, finish } = requestAuth(request);
   if (
     request.nextUrl.pathname === "/" ||
+    request.nextUrl.pathname === "/notices" ||
     request.nextUrl.pathname.startsWith("/products")
   ) {
     const { data } = await auth.getClaims();
@@ -27,6 +28,7 @@ export async function proxy(request: NextRequest) {
 export const config = {
   matcher: [
     "/",
+    "/notices",
     "/products/:path*",
     "/seller/:path*",
     "/checkout/:path*",
