@@ -993,3 +993,21 @@ dialog.gallery-viewer {
     margin-top: 24px;
   }
 }
+
+.floating-actions {
+  position: fixed;
+  right: calc(40px + env(safe-area-inset-right));
+  bottom: calc(40px + env(safe-area-inset-bottom));
+  z-index: 4;
+  display: grid;
+  gap: 8px;
+}
+.floating-actions button {
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  background: var(--brand);
+  color: var(--on-brand);
+}

@@ -1,3 +1,4 @@
+import ScrollTop from "./scroll-top";
 import { LanguageProvider } from "./language";
 import type { Metadata } from "next";
 import type { CSSProperties } from "react";
@@ -16,7 +17,10 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html lang="ko" style={tokens}>
       <body>
-        <LanguageProvider>{children}</LanguageProvider>
+        <LanguageProvider>
+          {children}
+          <ScrollTop />
+        </LanguageProvider>
       </body>
     </html>
   );
