@@ -225,3 +225,15 @@ export type Product = (typeof items)[number];
 export function productListHref(group: Group) {
   return group === "all" ? "/products" : "/products/" + group;
 }
+
+export function productSlug(product: Product) {
+  return product.name[1]
+    .normalize("NFKD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-|-$/g, "");
+}
+export function productHref(product: Product) {
+  return productListHref(product.group) + "/" + productSlug(product);
+}

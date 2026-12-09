@@ -20,12 +20,14 @@ import {
   labels,
   items,
   productListHref,
+  productHref,
   type Group,
   type Pair,
   type Product,
 } from "./catalog";
 import { useLanguage } from "./language";
-type Panel = { product: Product } | { account: Pair };
+import ProductDetail from "./product-detail";
+type Panel = { account: Pair };
 const notices = [
   {
     title: ["카페 레시피 오픈 안내", "Welcome to Café Recipe"],
@@ -67,8 +69,15 @@ function Wordmark() {
     </span>
   );
 }
-export default function Home({ category }: { category?: Group }) {
-  const [signedIn, setSignedIn] = useState(false);
+export default function Home({
+  category,
+  product,
+}: {
+  category?: Group;
+  product?: Product;
+}) {
+  const [memberId, setMemberId] = useState("");
+  const signedIn = Boolean(memberId);
   const logoutDialog = useRef<HTMLDialogElement>(null);
   const [logoutError, setLogoutError] = useState(false);
 
@@ -78,12 +87,14 @@ export default function Home({ category }: { category?: Group }) {
     const { data } = auth.onAuthStateChange((_event, session) => {
       const current = ++generation;
       if (!session || !isMember(session.user)) {
-        setSignedIn(false);
+        setMemberId("");
         return;
       }
       void auth.getClaims(session.access_token).then(({ data }) => {
         if (current === generation)
-          setSignedIn(hasPasswordLogin(data?.claims.amr));
+          setMemberId(
+            hasPasswordLogin(data?.claims.amr) ? session.user.id : "",
+          );
       });
     });
     return () => {
@@ -194,11 +205,7 @@ export default function Home({ category }: { category?: Group }) {
     return (
       <div className="cards">
         {products.map((p) => (
-          <button
-            className="card"
-            key={p.name[1]}
-            onClick={() => open({ product: p })}
-          >
+          <Link className="card" key={p.name[1]} href={productHref(p)}>
             <span className="thumb">
               <Image
                 src={"/photos/" + p.photo + ".jpg"}
@@ -214,7 +221,7 @@ export default function Home({ category }: { category?: Group }) {
               {p.price.toLocaleString("ko-KR")}
               {lang ? "" : "원"}
             </b>
-          </button>
+          </Link>
         ))}
       </div>
     );
@@ -223,7 +230,7 @@ export default function Home({ category }: { category?: Group }) {
     <>
       <header
         ref={header}
-        className={category || scrolled || mobile ? "solid" : ""}
+        className={product || category || scrolled || mobile ? "solid" : ""}
       >
         <div className="bar">
           <Link href="/" aria-label={t("홈", "Home")}>
@@ -384,7 +391,13 @@ export default function Home({ category }: { category?: Group }) {
           </nav>
         </div>
       </header>
-      {category ? (
+      {product ? (
+        <ProductDetail
+          key={productHref(product)}
+          product={product}
+          memberId={memberId}
+        />
+      ) : category ? (
         <main className="catalog wrap">
           <h1 ref={catalogHeading} tabIndex={-1}>
             {t("상품 목록", "Shop recipes & beans")}
@@ -544,47 +557,23 @@ export default function Home({ category }: { category?: Group }) {
         aria-labelledby="panel-title"
       >
         <div className="heading">
-          <h2 id="panel-title">
-            {panel &&
-              ("product" in panel
-                ? panel.product.name[lang]
-                : panel.account[lang])}
-          </h2>
+          <h2 id="panel-title">{panel?.account[lang]}</h2>
           <button
             autoFocus
-            aria-label={
-              panel && "product" in panel
-                ? t("상품 미리보기 닫기", "Close product preview")
-                : t("계정 안내 닫기", "Close account information")
-            }
+            aria-label={t("계정 안내 닫기", "Close account information")}
             onClick={() => dialog.current?.close()}
           >
             <FiX size={20} aria-hidden="true" />
           </button>
         </div>
-        {panel &&
-          ("product" in panel ? (
-            <div className="preview">
-              <Image
-                src={"/photos/" + panel.product.photo + ".jpg"}
-                alt={panel.product.name[lang]}
-                width={640}
-                height={400}
-              />
-              <p>
-                {panel.product.seller} · ₩
-                {panel.product.price.toLocaleString("ko-KR")}
-              </p>
-              <small>{t("데모 상품", "Demo product")}</small>
-            </div>
-          ) : (
-            <p>
-              {t(
-                "계정 기능은 준비 중입니다.",
-                "Account features are coming soon.",
-              )}
-            </p>
-          ))}
+        {panel && (
+          <p>
+            {t(
+              "계정 기능은 준비 중입니다.",
+              "Account features are coming soon.",
+            )}
+          </p>
+        )}
       </dialog>
     </>
   );
