@@ -865,6 +865,111 @@ dialog.logout-progress {
   max-width: 72ch;
   line-height: 1.75;
 }
+.gallery-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 48px 0 16px;
+}
+.gallery-heading h2 {
+  margin: 0;
+}
+.gallery-slider {
+  position: relative;
+}
+.gallery-controls {
+  position: absolute;
+  inset: 0 -16px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  pointer-events: none;
+  z-index: 1;
+}
+.gallery-controls button,
+.gallery-viewer button {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  border: 1px solid var(--line);
+  background: var(--surface);
+}
+.gallery-controls button {
+  pointer-events: auto;
+}
+.gallery-controls button:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+.detail-media {
+  --media-gap: 8px;
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: calc((100% - 4 * var(--media-gap)) / 5);
+  gap: var(--media-gap);
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  scrollbar-width: none;
+}
+.detail-media::-webkit-scrollbar {
+  display: none;
+}
+.detail-media button {
+  position: relative;
+  overflow: hidden;
+  border-radius: 8px;
+  aspect-ratio: 1;
+  scroll-snap-align: start;
+}
+.detail-media button:focus-visible {
+  outline-offset: -3px;
+}
+.detail-media img {
+  object-fit: cover;
+}
+.detail-media span {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  background: oklch(0% 0 0 / 36%);
+  color: white;
+}
+dialog.gallery-viewer {
+  width: fit-content;
+  max-width: 90vw;
+  max-height: 90dvh;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  overflow: visible;
+}
+.gallery-viewer button {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  z-index: 1;
+  background: oklch(0% 0 0 / 65%);
+  color: white;
+  border: 0;
+}
+.gallery-viewer button svg {
+  width: 20px;
+  height: 20px;
+}
+.gallery-viewer img,
+.gallery-viewer video {
+  display: block;
+  width: auto;
+  height: auto;
+  max-width: min(90vw, 1080px);
+  max-height: 90dvh;
+}
 @media (max-width: 680px) {
   .detail {
     --detail-padding: 28px;
@@ -875,6 +980,9 @@ dialog.logout-progress {
   }
   .detail-info {
     padding-block: 0;
+  }
+  .detail-media {
+    --media-gap: 4px;
   }
   .detail-description {
     margin-top: 24px;

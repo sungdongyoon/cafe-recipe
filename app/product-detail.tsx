@@ -1,6 +1,7 @@
 "use client";
 
 import Image from "next/image";
+import ProductGallery from "./product-gallery";
 import Link from "next/link";
 import { useState, useSyncExternalStore } from "react";
 import { FiBookmark, FiChevronRight } from "react-icons/fi";
@@ -216,6 +217,7 @@ export default function ProductDetail({
           {tastingNotes[product.group][lang].map((paragraph) => (
             <p key={paragraph}>{paragraph}</p>
           ))}
+          <ProductGallery product={product} />
         </section>
       </div>
     </main>
