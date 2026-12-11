@@ -94,6 +94,12 @@ export default function AuthForm({
   async function sendEmail() {
     if (busy || waiting || verified || !emailInput.current?.reportValidity())
       return;
+    if (
+      !window.confirm(
+        t("인증 메일을 보내시겠습니까?", "Send the verification email?"),
+      )
+    )
+      return;
     setBusy(true);
     setNote("");
     setError("");
@@ -124,6 +130,7 @@ export default function AuthForm({
       }
       if (error) throw error;
       startCooldown();
+      window.alert(t("인증 메일을 보냈습니다.", "Verification email sent."));
       setMailSent(true);
       setNote(
         t(
@@ -151,11 +158,13 @@ export default function AuthForm({
     try {
       const auth = browserAuth();
       if (mode === "login") {
+        if (!window.confirm(t("로그인하시겠습니까?", "Log in?"))) return;
         const { data, error } = await auth.signInWithPassword({
           email: email.trim(),
           password,
         });
         if (error) throw error;
+        window.alert(t("로그인했습니다.", "You are logged in."));
         router.replace(isMember(data.user) ? "/" : "/login?email=check");
         return;
       }
@@ -187,6 +196,12 @@ export default function AuthForm({
         setError(t("이름을 입력해 주세요.", "Enter your name."));
         return;
       }
+      if (
+        !window.confirm(
+          t("회원가입을 완료하시겠습니까?", "Complete registration?"),
+        )
+      )
+        return;
       const { error } = await auth.updateUser({
         password,
         data: { full_name: name.trim(), contact_phone: number },
@@ -203,6 +218,7 @@ export default function AuthForm({
         password,
       });
       if (login.error) throw login.error;
+      window.alert(t("회원가입을 완료했습니다.", "Registration complete."));
       router.replace("/");
     } catch (cause) {
       const key =

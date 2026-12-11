@@ -1,0 +1,544 @@
+"use client";
+import FilePicker from "../file-picker";
+import Image from "next/image";
+import Link from "next/link";
+import { useEffect, useState, type ReactNode, type FormEvent } from "react";
+import { FiUser, FiCheck } from "react-icons/fi";
+import { browserClient } from "../../lib/auth/browser";
+import { useLanguage } from "../language";
+import styles from "./account.module.css";
+const menus = [
+  ["info", "내 정보", "My information"],
+  ["sales", "판매 관리", "Sales management"],
+  ["password", "비밀번호 변경", "Change password"],
+  ["withdraw", "회원 탈퇴", "Close account"],
+];
+const reasons = [
+  ["잦은 오류가 발생해요", "Frequent errors"],
+  ["상품 퀄리티가 낮아요", "Low product quality"],
+  ["이용하고 싶은 상품이 없어요", "No products I want"],
+  ["대체할 만한 서비스를 찾았어요", "I found another service"],
+  ["기타", "Other"],
+];
+type Settings = {
+  nickname?: string;
+  avatar?: string;
+  bank?: string;
+  account_number?: string;
+  account_holder?: string;
+};
+type Props = {
+  tab?: string;
+  settings: Settings;
+  email: string;
+  id: string;
+  requested: boolean;
+  children: ReactNode;
+};
+async function avatarData(file: File) {
+  const bitmap = await createImageBitmap(file);
+  try {
+    const canvas = document.createElement("canvas");
+    canvas.width = canvas.height = 192;
+    const size = Math.min(bitmap.width, bitmap.height);
+    canvas
+      .getContext("2d")!
+      .drawImage(
+        bitmap,
+        (bitmap.width - size) / 2,
+        (bitmap.height - size) / 2,
+        size,
+        size,
+        0,
+        0,
+        192,
+        192,
+      );
+    return canvas.toDataURL("image/jpeg", 0.88);
+  } finally {
+    bitmap.close();
+  }
+}
+export default function Account(props: Props) {
+  const [lang] = useLanguage();
+  const current = menus.find((m) => m[0] === props.tab) ?? menus[0];
+  return (
+    <div className={styles.layout}>
+      <aside>
+        <h1>{lang ? "My page" : "마이페이지"}</h1>
+        <nav aria-label={lang ? "My page" : "마이페이지"}>
+          {menus.map(([key, ko, en]) => (
+            <Link
+              key={key}
+              aria-current={current[0] === key ? "page" : undefined}
+              href={key === "info" ? "/mypage" : "/mypage?tab=" + key}
+            >
+              {lang ? en : ko}
+            </Link>
+          ))}
+        </nav>
+      </aside>
+      <div className={styles.content}>
+        {current[0] === "sales" ? (
+          props.children
+        ) : (
+          <Panel
+            key={current[0]}
+            {...props}
+            section={current[0]}
+            title={current[lang + 1]}
+          />
+        )}
+      </div>
+    </div>
+  );
+}
+function Panel({
+  settings,
+  email,
+  id,
+  requested,
+  section,
+  title,
+}: Props & { section: string; title: string }) {
+  const [lang] = useLanguage();
+  const t = (ko: string, en: string) => (lang ? en : ko);
+  const [values, setValues] = useState(settings),
+    [edit, setEdit] = useState(""),
+    [reason, setReason] = useState(""),
+    [ack, setAck] = useState(false),
+    [sent, setSent] = useState(requested),
+    [busy, setBusy] = useState(false),
+    [message, setMessage] = useState("");
+  const [draftPhoto, setDraftPhoto] = useState("");
+  useEffect(
+    () => () => {
+      if (draftPhoto) URL.revokeObjectURL(draftPhoto);
+    },
+    [draftPhoto],
+  );
+  const photo = draftPhoto || values.avatar;
+  const input = (
+    name: string,
+    label: string,
+    type = "text",
+    value = "",
+    attrs: React.InputHTMLAttributes<HTMLInputElement> = {},
+  ) => (
+    <label>
+      <span
+        className={section === "withdraw" ? styles.question : styles.fieldLabel}
+      >
+        {label}
+      </span>
+      <input name={name} type={type} required defaultValue={value} {...attrs} />
+    </label>
+  );
+  async function save(e: FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    if (busy) return;
+    const form = e.currentTarget,
+      fd = new FormData(form),
+      v = (s: string) => String(fd.get(s) ?? "").trim();
+    const db = browserClient();
+    setBusy(true);
+    setMessage("");
+    try {
+      if (section === "withdraw") {
+        if (!ack || v("email").toLowerCase() !== email.toLowerCase())
+          throw Error(
+            t(
+              "가입 이메일을 정확히 입력해 주세요.",
+              "Enter your account email.",
+            ),
+          );
+        const detail = reason === "기타" ? v("detail") : reason;
+        if (!detail)
+          throw Error(t("탈퇴 이유를 입력해 주세요.", "Enter a reason."));
+        if (
+          !window.confirm(
+            t(
+              "회원 탈퇴를 신청하시겠습니까?",
+              "Submit your account closure request?",
+            ),
+          )
+        )
+          return;
+        const { error } = await db
+          .from("member_withdrawal_requests")
+          .insert({ user_id: id, reason: detail });
+        if (error && error.code !== "23505") throw error;
+        window.alert(
+          error
+            ? t(
+                "이미 접수된 탈퇴 신청이 있습니다.",
+                "A closure request already exists.",
+              )
+            : t(
+                "회원 탈퇴 신청을 접수했습니다.",
+                "Account closure request submitted.",
+              ),
+        );
+        setSent(true);
+        return;
+      }
+      if (section === "password") {
+        const password = String(fd.get("new"));
+        if (password !== fd.get("repeat"))
+          throw Error(
+            t(
+              "새 비밀번호가 일치하지 않습니다.",
+              "The new passwords do not match.",
+            ),
+          );
+        if (
+          !window.confirm(
+            t("비밀번호를 변경하시겠습니까?", "Change your password?"),
+          )
+        )
+          return;
+        const { error } = await db.auth.updateUser({
+          current_password: String(fd.get("current")),
+          password,
+        });
+        if (error) throw error;
+        window.alert(
+          t("비밀번호를 변경했습니다.", "Your password has been changed."),
+        );
+        window.location.reload();
+        return;
+      } else if (edit === "email") {
+        if (
+          !window.confirm(
+            t(
+              "이메일 변경 인증을 요청하시겠습니까?",
+              "Request an email address change?",
+            ),
+          )
+        )
+          return;
+        const { error } = await db.auth.updateUser({ email: v("email") });
+        if (error) throw error;
+        window.alert(
+          t(
+            "이메일 변경 인증 메일을 확인해 주세요.",
+            "Check your inbox to confirm the email change.",
+          ),
+        );
+        setEdit("");
+        return;
+      } else {
+        let patch: Settings;
+        if (edit === "avatar") {
+          const f = fd.get("avatar") as File;
+          if (
+            !f ||
+            !["image/jpeg", "image/png", "image/webp"].includes(f.type) ||
+            f.size > 8 * 1024 * 1024
+          )
+            throw Error(
+              t(
+                "8MB 이하의 JPG, PNG, WebP 이미지를 선택해 주세요.",
+                "Choose a JPG, PNG or WebP up to 8 MB.",
+              ),
+            );
+          patch = { avatar: await avatarData(f) };
+        } else if (edit === "nickname") {
+          patch = { nickname: v("nickname") };
+        } else {
+          patch = {
+            bank: v("bank"),
+            account_number: v("account_number"),
+            account_holder: v("account_holder"),
+          };
+        }
+        if (Object.values(patch).some((x) => !x))
+          throw Error(
+            t("필수 정보를 입력해 주세요.", "Complete the required fields."),
+          );
+        const subject = fields.find(([key]) => key === edit)?.[1];
+        if (
+          !window.confirm(
+            t(
+              subject + " 변경사항을 저장하시겠습니까?",
+              "Save changes to " + subject + "?",
+            ),
+          )
+        )
+          return;
+        const { error } = await db
+          .from("member_settings")
+          .upsert(
+            { user_id: id, ...patch },
+            { onConflict: "user_id", defaultToNull: false },
+          );
+        if (error) throw error;
+        setValues({ ...values, ...patch });
+        setDraftPhoto("");
+        setEdit("");
+      }
+      window.alert(t("변경사항을 저장했습니다.", "Changes saved."));
+    } catch (error) {
+      setMessage(
+        error instanceof Error
+          ? error.message
+          : t(
+              "저장하지 못했습니다. 다시 시도해 주세요.",
+              "Could not save. Please try again.",
+            ),
+      );
+    } finally {
+      setBusy(false);
+    }
+  }
+  const fields = [
+    ["avatar", t("프로필", "Profile")],
+    ["nickname", t("닉네임", "Nickname")],
+    ["email", t("이메일", "Email")],
+    ["account", t("계좌 정보", "Bank account")],
+  ];
+  return (
+    <>
+      <h2>{title}</h2>
+      <div className={styles.card}>
+        {section === "info" ? (
+          fields.map(([key, label]) => (
+            <div className={styles.row} key={key}>
+              <div className={styles.heading}>
+                <h3 className={styles.fieldLabel}>{label}</h3>
+                <button
+                  disabled={busy}
+                  onClick={() => {
+                    setDraftPhoto("");
+                    setEdit(edit === key ? "" : key);
+                    setMessage("");
+                  }}
+                >
+                  {edit === key ? t("취소", "Cancel") : t("변경", "Edit")}
+                  <span className={styles.sr}> {label}</span>
+                </button>
+              </div>
+              {key === "avatar" ? (
+                <div className={styles.avatar}>
+                  {photo ? (
+                    <Image
+                      width={72}
+                      height={72}
+                      unoptimized
+                      alt={label}
+                      src={photo}
+                    />
+                  ) : (
+                    <FiUser aria-label={label} />
+                  )}
+                </div>
+              ) : (
+                <p className={styles.fieldValue}>
+                  {key === "email"
+                    ? email
+                    : key === "nickname"
+                      ? values.nickname || t("미등록", "Not set")
+                      : values.account_number
+                        ? values.bank +
+                          " · •••• " +
+                          values.account_number.slice(-4)
+                        : t(
+                            "등록된 계좌가 없습니다.",
+                            "No bank account registered.",
+                          )}
+                </p>
+              )}
+              {edit === key && (
+                <form onSubmit={save}>
+                  {key === "avatar" ? (
+                    <FilePicker
+                      profile
+                      disabled={busy}
+                      onFilesChange={([file]) => {
+                        setDraftPhoto(file ? URL.createObjectURL(file) : "");
+                        setMessage("");
+                      }}
+                      name="avatar"
+                      required
+                      accept="image/jpeg,image/png,image/webp"
+                      label={label}
+                    />
+                  ) : key === "account" ? (
+                    <>
+                      {input("bank", t("은행명", "Bank"), "text", values.bank)}
+                      {input(
+                        "account_number",
+                        t("계좌번호", "Account number"),
+                        "text",
+                        "",
+                        { inputMode: "numeric", pattern: "[0-9]{6,24}" },
+                      )}
+                      {input(
+                        "account_holder",
+                        t("예금주명", "Account holder"),
+                        "text",
+                        values.account_holder,
+                      )}
+                    </>
+                  ) : (
+                    <input
+                      name={key}
+                      type={key === "email" ? "email" : "text"}
+                      required
+                      aria-label={label}
+                      maxLength={key === "nickname" ? 40 : undefined}
+                      placeholder={
+                        key === "email"
+                          ? t(
+                              "새로운 이메일을 입력해주세요",
+                              "Enter your new email address",
+                            )
+                          : t(
+                              "새로운 닉네임을 입력해주세요",
+                              "Enter your new nickname",
+                            )
+                      }
+                    />
+                  )}
+                  <button
+                    className={
+                      key === "avatar"
+                        ? [styles.action, styles.smallAction].join(" ")
+                        : styles.action
+                    }
+                    disabled={busy || (key === "avatar" && !draftPhoto)}
+                  >
+                    {key === "email"
+                      ? t("인증 메일 보내기", "Send confirmation email")
+                      : t("변경사항 저장", "Save changes")}
+                  </button>
+                </form>
+              )}
+            </div>
+          ))
+        ) : section === "password" ? (
+          <form className={styles.accountForm} onSubmit={save}>
+            {input(
+              "current",
+              t("현재 비밀번호", "Current password"),
+              "password",
+              "",
+              { autoComplete: "current-password" },
+            )}
+            <div className={styles.passwordField}>
+              {input(
+                "new",
+                t("변경할 비밀번호", "New password"),
+                "password",
+                "",
+                {
+                  autoComplete: "new-password",
+                  "aria-describedby": "new-password-hint",
+                  pattern:
+                    "(?=.*[A-Za-z])(?=.*[0-9])(?=.*[!@#$%\\^*+=\\-])[A-Za-z0-9!@#$%\\^*+=\\-]{8,20}",
+                },
+              )}
+              <small id="new-password-hint">
+                {t(
+                  "영문, 숫자, 특수문자를 포함한 8~20자 · 사용 가능한 특수문자",
+                  "8–20 characters including letters, numbers and one of",
+                )}{" "}
+                ! @ # $ % ^ * + = -
+              </small>
+            </div>
+            {input(
+              "repeat",
+              t("변경할 비밀번호 재확인", "Confirm new password"),
+              "password",
+              "",
+              { autoComplete: "new-password" },
+            )}
+            <button className={styles.action} disabled={busy}>
+              {title}
+            </button>
+          </form>
+        ) : sent ? (
+          <div className={styles.receipt} role="status">
+            <span className={styles.receiptIcon}>
+              <FiCheck aria-hidden="true" />
+            </span>
+            <div>
+              <h3>
+                {t(
+                  "회원 탈퇴 신청이 접수되었습니다.",
+                  "Your account closure request has been received.",
+                )}
+              </h3>
+            </div>
+          </div>
+        ) : (
+          <form className={styles.accountForm} onSubmit={save}>
+            <fieldset>
+              <legend className={styles.question}>
+                {t("탈퇴 이유를 알려주세요", "Why are you leaving?")}
+              </legend>
+              {reasons.map(([ko, en]) => (
+                <label className={styles.choice} key={ko}>
+                  <input
+                    name="reason"
+                    type="radio"
+                    required
+                    checked={reason === ko}
+                    onChange={() => setReason(ko)}
+                  />
+                  {t(ko, en)}
+                </label>
+              ))}
+            </fieldset>
+            {reason === "기타" && (
+              <input
+                name="detail"
+                required
+                maxLength={500}
+                aria-label={t("기타 탈퇴 이유", "Other reason for leaving")}
+                placeholder={t("직접 입력", "Enter your reason")}
+              />
+            )}
+            {input(
+              "email",
+              t("이메일 확인", "Confirm your account email"),
+              "email",
+            )}
+            <div className={styles.notice}>
+              <h3>{t("탈퇴 전 주의사항", "Before closing your account")}</h3>
+              <ul>
+                <li>
+                  {t(
+                    "보관할 레시피와 거래 내역을 미리 확인해 주세요.",
+                    "Review recipes and transactions you want to keep.",
+                  )}
+                </li>
+                <li>
+                  {t(
+                    "판매 중인 상품과 진행 중인 정산을 확인해 주세요.",
+                    "Review active listings and outstanding payouts.",
+                  )}
+                </li>
+              </ul>
+            </div>
+            <label className={styles.choice}>
+              <input
+                type="checkbox"
+                checked={ack}
+                onChange={(e) => setAck(e.target.checked)}
+              />
+              {t(
+                "주의사항을 모두 확인했습니다.",
+                "I have reviewed all notices.",
+              )}
+            </label>
+            <button className={styles.action} disabled={!ack || busy}>
+              {t("회원 탈퇴 신청", "Request account closure")}
+            </button>
+          </form>
+        )}
+        {message && <p role="status">{message}</p>}
+      </div>
+    </>
+  );
+}

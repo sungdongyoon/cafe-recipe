@@ -1146,3 +1146,234 @@ dialog.gallery-viewer {
     margin: 24px 0;
   }
 }
+.seller-page {
+  width: min(100% - 32px, 600px);
+  margin: 0 auto;
+  padding: calc(var(--header-height) + 48px) 0 152px;
+  color: var(--ink);
+}
+.seller-page h1 {
+  margin: 0 0 32px;
+  max-width: none;
+  font-size: clamp(1.75rem, 1.6rem + 0.75vw, 2rem);
+  font-weight: 600;
+}
+.seller-page section {
+  padding: 24px 0;
+  border-top: 1px solid var(--line);
+  display: grid;
+  gap: 16px;
+}
+.seller-page h2 {
+  font-size: clamp(18px, 2vw, 20px);
+  font-weight: 600;
+}
+.seller-page label {
+  display: grid;
+  gap: 8px;
+  font-size: 14px;
+  font-weight: 500;
+}
+.seller-page input:not([type="checkbox"]),
+.seller-page select {
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 12px;
+  width: 100%;
+  font-size: 14px;
+  font-weight: 400;
+}
+.seller-page input::placeholder {
+  font-size: 12px;
+}
+.seller-page dl div {
+  display: grid;
+  grid-template-columns: 104px minmax(0, 1fr);
+  gap: 12px;
+  padding: 4px 0;
+  font-size: 14px;
+}
+.seller-page dd {
+  overflow-wrap: anywhere;
+}
+.seller-page dt,
+.seller-page section p {
+  color: var(--muted);
+  font-size: 14px;
+  line-height: 1.6;
+}
+.seller-page .seller-consent {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+.seller-consent input {
+  accent-color: var(--on-brand);
+}
+.seller-submit {
+  background: var(--brand);
+  color: var(--on-brand);
+  font-weight: 600;
+  padding: 12px 16px;
+  border-radius: 8px;
+  width: 100%;
+}
+.seller-submit:disabled {
+  opacity: 0.6;
+}
+.seller-page > a:first-child {
+  display: inline-flex;
+  margin-bottom: 16px;
+  font-size: 14px;
+  color: var(--muted);
+}
+.sales-dashboard {
+  width: min(calc(100% - 32px), 1080px);
+}
+.sales-heading,
+.sales-action {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.sales-heading {
+  justify-content: space-between;
+  flex-wrap: wrap;
+}
+.sales-action {
+  width: fit-content;
+  padding: 8px 16px;
+  border-radius: 8px;
+  background: var(--brand);
+  color: var(--on-brand);
+  font-size: 14px;
+  font-weight: 600;
+}
+.sales-products {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 32px 24px;
+}
+.sales-product-title {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 8px;
+  font-size: 15px;
+  font-weight: 600;
+}
+.sales-product-title a {
+  overflow-wrap: anywhere;
+}
+.seller-page .product-registration-fields {
+  gap: 32px;
+}
+.sales-product-title button {
+  display: grid;
+  place-items: center;
+  flex: none;
+  padding-inline: 8px;
+  font-size: 13px;
+  height: 32px;
+  border-radius: 8px;
+  background: var(--paper);
+  color: var(--muted);
+  cursor: default;
+}
+.dashboard-editor {
+  scroll-margin-top: calc(var(--header-height) + 16px);
+}
+.seller-summary {
+  display: grid;
+  gap: 8px;
+  padding-block: 12px;
+}
+.seller-summary h3,
+.seller-summary dt {
+  color: oklch(44% 0.012 255);
+  font-size: 13px;
+  font-weight: 500;
+}
+.seller-value > span,
+.seller-summary dd {
+  color: var(--ink);
+  font-size: 16px;
+  font-weight: 600;
+}
+.seller-value,
+.seller-modal-actions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.seller-value {
+  overflow-wrap: anywhere;
+}
+.seller-modal-actions button {
+  padding: 8px 12px;
+  font-size: 14px;
+  border-radius: 8px;
+  border: 1px solid var(--line);
+}
+.seller-value button {
+  padding: 4px 8px;
+  min-height: 28px;
+  font-size: 12px;
+  border-radius: 8px;
+  border: 1px solid var(--line);
+}
+.seller-value button:disabled {
+  color: var(--muted);
+  cursor: default;
+}
+dialog.seller-change-dialog {
+  width: min(480px, calc(100% - 32px));
+}
+.seller-change-dialog form {
+  display: grid;
+  gap: 16px;
+}
+.seller-modal-actions {
+  justify-content: flex-end;
+}
+.seller-modal-actions .seller-submit {
+  width: auto;
+}
+@media (max-width: 960px) {
+  .sales-products {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+@media (max-width: 680px) {
+  .sales-products {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 24px 12px;
+  }
+}
+.seller-page textarea {
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 12px;
+  width: 100%;
+  font-size: 14px;
+  font-weight: 400;
+  resize: vertical;
+}
+
+.page-loader {
+  display: grid;
+  place-items: center;
+  min-height: 160px;
+  --spinner-color: var(--brand);
+}
+.page-loader .logout-spinner {
+  width: 32px;
+  height: 32px;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .page-loader .logout-spinner {
+    animation: logout-spin 1s linear infinite;
+  }
+}

@@ -1,0 +1,202 @@
+.layout {
+  width: min(calc(100% - 32px), 1080px);
+  margin: auto;
+  padding: calc(var(--header-height) + 48px) 0 144px;
+  display: grid;
+  grid-template-columns: minmax(160px, 216px) minmax(0, 1fr);
+  gap: 64px;
+  color: var(--ink);
+}
+.layout h1,
+.content > h2 {
+  font-size: clamp(1.375rem, 2vw, 1.75rem);
+  font-weight: 600;
+  margin: 0 0 24px;
+}
+.layout nav {
+  display: grid;
+  border-top: 2px solid var(--ink);
+  padding-top: 12px;
+  gap: 4px;
+}
+.layout nav a {
+  padding: 12px 16px;
+  border-radius: 8px;
+  font-size: 14px;
+}
+.layout nav a[aria-current] {
+  background: var(--brand);
+  color: var(--on-brand);
+  font-weight: 600;
+}
+.content {
+  min-width: 0;
+}
+.content :global(.sales-dashboard) {
+  width: 100%;
+  padding: 0;
+}
+.card {
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: clamp(16px, 3vw, 32px);
+  font-size: 14px;
+}
+.row + .row {
+  margin-top: 20px;
+  border-top: 1px solid var(--line);
+  padding-top: 20px;
+}
+.heading,
+.choice {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.heading {
+  justify-content: space-between;
+  margin-bottom: 8px;
+}
+.card h3,
+.question {
+  font-weight: 600;
+}
+.card .fieldLabel {
+  color: oklch(44% 0.012 255);
+  font-size: 13px;
+  font-weight: 500;
+}
+.fieldValue {
+  color: var(--ink);
+  font-size: 16px;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.heading button {
+  font-size: 12px;
+  padding: 4px 12px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+}
+.avatar {
+  display: grid;
+  place-items: center;
+  background: oklch(96% 0.01 110);
+  width: 72px;
+  height: 72px;
+  border-radius: 50%;
+  overflow: hidden;
+  font-size: 24px;
+}
+.avatar img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.card form,
+.card label:not(.choice) {
+  display: grid;
+  gap: 8px;
+}
+.card form {
+  gap: 16px;
+}
+.row form {
+  margin-top: 12px;
+}
+.card input:not([type="radio"]):not([type="checkbox"]) {
+  width: 100%;
+  border: 1px solid var(--line);
+  padding: 12px;
+  border-radius: 8px;
+  font-size: 14px;
+}
+.card fieldset {
+  border: 0;
+  padding: 0;
+}
+.choice {
+  margin-top: 8px;
+}
+.action {
+  background: var(--brand);
+  color: var(--on-brand);
+  padding: 12px 20px;
+  justify-self: start;
+  border-radius: 8px;
+  font-weight: 600;
+}
+.action:disabled {
+  background: oklch(92% 0 0);
+  color: oklch(43% 0 0);
+}
+.notice {
+  background: oklch(97% 0.006 110);
+  padding: 16px;
+  border-radius: 8px;
+}
+.notice ul {
+  padding-left: 20px;
+  list-style: disc;
+}
+.card p[role="status"] {
+  margin-top: 16px;
+}
+.sr {
+  position: absolute;
+  clip-path: inset(50%);
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+}
+@media (max-width: 720px) {
+  .layout {
+    grid-template-columns: 1fr;
+    gap: 32px;
+    padding-top: calc(var(--header-height) + 24px);
+  }
+  .layout nav {
+    display: flex;
+    flex-wrap: wrap;
+  }
+  .layout nav a {
+    padding: 8px;
+  }
+  .layout h1 {
+    margin-bottom: 12px;
+  }
+}
+
+.smallAction {
+  min-height: 32px;
+  padding: 4px 12px;
+  font-size: 13px;
+}
+
+.receipt {
+  display: flex;
+  align-items: flex-start;
+  gap: 16px;
+}
+.receiptIcon {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: var(--brand);
+  color: var(--on-brand);
+}
+.receipt h3 {
+  margin: 0;
+  font-size: clamp(1rem, 2vw, 1.125rem);
+}
+
+.card .accountForm {
+  gap: 32px;
+}
+.passwordField {
+  display: grid;
+  gap: 4px;
+}

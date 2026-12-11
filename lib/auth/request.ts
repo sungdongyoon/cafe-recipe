@@ -22,5 +22,5 @@ export function requestAuth(request: NextRequest) {
     response.headers.set("Cache-Control", "private, no-store");
     return response;
   }
-  return { auth: client.auth, finish };
+  return { client, auth: client.auth, finish };
 }

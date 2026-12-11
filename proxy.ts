@@ -2,7 +2,7 @@ import type { NextRequest } from "next/server";
 import { requestAuth } from "./lib/auth/request";
 import { hasPasswordLogin, isMember } from "./lib/auth/config";
 export async function proxy(request: NextRequest) {
-  const { auth, finish } = requestAuth(request);
+  const { client, auth, finish } = requestAuth(request);
   if (
     request.nextUrl.pathname === "/" ||
     request.nextUrl.pathname === "/notices" ||
@@ -20,10 +20,24 @@ export async function proxy(request: NextRequest) {
   const {
     data: { user },
   } = await auth.getUser();
-  if (!isMember(user)) return finish("/login");
+  if (!user || !isMember(user)) return finish("/login");
   const { data } = await auth.getClaims();
   if (!hasPasswordLogin(data?.claims.amr)) return finish("/signup");
-  return finish();
+  if (
+    (request.nextUrl.pathname === "/seller/edit" ||
+      request.nextUrl.pathname.startsWith("/seller/products/")) &&
+    user
+  ) {
+    const { data: seller } = await client
+      .from("seller_applications")
+      .select("status")
+      .eq("user_id", user.id)
+      .maybeSingle();
+    if (seller?.status !== "approved") return finish("/seller");
+  }
+  const headers = new Headers(request.headers);
+  headers.set("x-cafe-member-id", user.id);
+  return finish(undefined, headers);
 }
 export const config = {
   matcher: [
@@ -31,6 +45,7 @@ export const config = {
     "/notices",
     "/products/:path*",
     "/seller/:path*",
+    "/mypage/:path*",
     "/checkout/:path*",
   ],
 };

@@ -1,5 +1,6 @@
 "use client";
 
+import { mediaUrl } from "./product-media";
 import Image from "next/image";
 import {
   FiChevronDown,
@@ -13,7 +14,7 @@ import {
 import Link from "next/link";
 import { browserAuth } from "../lib/auth/browser";
 import { hasPasswordLogin, isMember } from "../lib/auth/config";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 
 import {
   groups,
@@ -22,12 +23,10 @@ import {
   productListHref,
   productHref,
   type Group,
-  type Pair,
   type Product,
 } from "./catalog";
 import { useLanguage } from "./language";
 import ProductDetail from "./product-detail";
-type Panel = { account: Pair };
 import NoticeList from "./notice-list";
 const login = ["로그인", "Log in"] as const,
   signup = ["회원가입", "Sign up"] as const;
@@ -58,9 +57,13 @@ export default function Home({
   category,
   product,
   noticesPage = false,
+  children,
+  registeredProducts = [],
   initialMemberId,
 }: {
   initialMemberId: string;
+  children?: ReactNode;
+  registeredProducts?: Product[];
   noticesPage?: boolean;
   category?: Group;
   product?: Product;
@@ -113,15 +116,18 @@ export default function Home({
       setLogoutError(true);
       return;
     }
+    progress.close();
+    window.alert(t("로그아웃했습니다.", "You are logged out."));
     window.location.replace("/");
   }
   const [lang, setLang] = useLanguage();
   const [page, setPage] = useState(1);
   const catalogHeading = useRef<HTMLHeadingElement>(null);
+  const catalog = [...registeredProducts, ...items];
   const products =
     category && category !== "all"
-      ? items.filter((item) => item.group === category)
-      : items;
+      ? catalog.filter((item) => item.group === category)
+      : catalog;
   const pageSize = 20;
   const totalPages = Math.ceil(products.length / pageSize);
   const activePage = Math.min(page, totalPages) || 1;
@@ -133,8 +139,6 @@ export default function Home({
   const [scrolled, setScrolled] = useState(false);
   const [mobile, setMobile] = useState(false);
   const [menu, setMenu] = useState("");
-  const [panel, setPanel] = useState<Panel | null>(null);
-  const dialog = useRef<HTMLDialogElement>(null);
   const header = useRef<HTMLElement>(null);
   const t = (ko: string, en: string) => (lang ? en : ko);
   useEffect(() => {
@@ -168,14 +172,6 @@ export default function Home({
   useEffect(() => {
     document.documentElement.lang = lang ? "en" : "ko";
   }, [lang]);
-  useEffect(() => {
-    if (panel && !dialog.current?.open) dialog.current?.showModal();
-  }, [panel]);
-  function open(content: Panel) {
-    setMenu("");
-    setMobile(false);
-    setPanel(content);
-  }
   function dropdownEvents(name: string) {
     return {
       onPointerEnter: (e: React.PointerEvent<HTMLDivElement>) => {
@@ -198,10 +194,15 @@ export default function Home({
     return (
       <div className="cards">
         {products.map((p) => (
-          <Link className="card" key={p.name[1]} href={productHref(p)}>
+          <Link className="card" key={productHref(p)} href={productHref(p)}>
             <span className="thumb">
               <Image
-                src={"/photos/" + p.photo + ".jpg"}
+                unoptimized={"id" in p && !!p.coverPath}
+                src={
+                  "id" in p && p.coverPath
+                    ? mediaUrl(p.coverPath)
+                    : "/photos/" + p.photo + ".jpg"
+                }
                 alt=""
                 fill
                 sizes="(max-width: 680px) 45vw, (max-width: 1200px) 30vw, 350px"
@@ -224,7 +225,7 @@ export default function Home({
       <header
         ref={header}
         className={
-          noticesPage || product || category || scrolled || mobile
+          children || noticesPage || product || category || scrolled || mobile
             ? "solid"
             : ""
         }
@@ -315,24 +316,18 @@ export default function Home({
                 )}
                 {menu === "account" && (
                   <div className="dropdown">
-                    {(
-                      [
-                        ["마이페이지", "My page"],
-                        ["판매자 등록", "Seller registration"],
-                        ["로그아웃", "Log out"],
-                      ] as const
-                    ).map((a) => (
-                      <button
-                        key={a[0]}
-                        onClick={() =>
-                          a[0] === "로그아웃"
-                            ? void logout()
-                            : open({ account: a })
-                        }
-                      >
-                        {a[lang]}
-                      </button>
-                    ))}
+                    <Link
+                      href="/mypage"
+                      onClick={() => {
+                        setMenu("");
+                        setMobile(false);
+                      }}
+                    >
+                      {t("마이페이지", "My page")}
+                    </Link>
+                    <button onClick={() => void logout()}>
+                      {t("로그아웃", "Log out")}
+                    </button>
                   </div>
                 )}
               </div>
@@ -376,7 +371,23 @@ export default function Home({
                           .closest(".navdrop")
                           ?.querySelector("button")
                           ?.focus();
-                        setLang(country.language);
+                        if (country.language !== lang) {
+                          if (
+                            !window.confirm(
+                              t(
+                                "사용 언어를 변경하시겠습니까?",
+                                "Change the display language?",
+                              ),
+                            )
+                          )
+                            return;
+                          setLang(country.language);
+                          window.alert(
+                            country.language
+                              ? "Display language changed to English."
+                              : "사용 언어를 한국어로 변경했습니다.",
+                          );
+                        }
                         setMenu("");
                       }}
                     >
@@ -389,145 +400,159 @@ export default function Home({
           </nav>
         </div>
       </header>
-      {noticesPage ? (
-        <main className="catalog wrap notices-page">
-          <h1>{t("공지사항", "Notices")}</h1>
-          <NoticeList full />
-        </main>
-      ) : product ? (
-        <ProductDetail
-          key={productHref(product)}
-          product={product}
-          memberId={memberId}
-        />
-      ) : category ? (
-        <main className="catalog wrap">
-          <h1 ref={catalogHeading} tabIndex={-1}>
-            {t("상품 목록", "Shop recipes & beans")}
-          </h1>
-          <div
-            className="category-links"
-            role="group"
-            aria-label={t("상품 카테고리", "Product categories")}
-          >
-            {groups.map((g) => (
-              <Link
-                key={g}
-                href={productListHref(g)}
-                scroll={false}
-                aria-current={g === category ? "page" : undefined}
-              >
-                {g === "all" ? t("전체", "All") : labels[g][lang]}
-              </Link>
-            ))}
-          </div>
-          <p className="result-count">
-            {t("상품", "Products")} {products.length}
-          </p>
-          {cards(
-            products.slice((activePage - 1) * pageSize, activePage * pageSize),
-          )}
-          {totalPages > 1 && (
+      {children ??
+        (noticesPage ? (
+          <main className="catalog wrap notices-page">
+            <h1>{t("공지사항", "Notices")}</h1>
+            <NoticeList full />
+          </main>
+        ) : product ? (
+          <ProductDetail
+            key={productHref(product)}
+            product={product}
+            memberId={memberId}
+          />
+        ) : category ? (
+          <main className="catalog wrap">
+            <h1 ref={catalogHeading} tabIndex={-1}>
+              {t("상품 목록", "Shop recipes & beans")}
+            </h1>
             <div
-              className="pagination"
-              role="navigation"
-              aria-label={t("상품 목록 페이지", "Product pages")}
+              className="category-links"
+              role="group"
+              aria-label={t("상품 카테고리", "Product categories")}
             >
-              <button
-                disabled={activePage === 1}
-                onClick={() => changePage(activePage - 1)}
-                aria-label={t("이전 페이지", "Previous page")}
-              >
-                <FiChevronLeft aria-hidden="true" />
-              </button>
-              {Array.from({ length: totalPages }, (_, i) => i + 1).map((n) => (
-                <button
-                  key={n}
-                  aria-current={activePage === n ? "page" : undefined}
-                  aria-label={lang ? "Page " + n : n + "페이지"}
-                  onClick={() => changePage(n)}
+              {groups.map((g) => (
+                <Link
+                  key={g}
+                  href={productListHref(g)}
+                  scroll={false}
+                  aria-current={g === category ? "page" : undefined}
                 >
-                  {n}
-                </button>
+                  {g === "all" ? t("전체", "All") : labels[g][lang]}
+                </Link>
               ))}
-              <button
-                disabled={activePage === totalPages}
-                onClick={() => changePage(activePage + 1)}
-                aria-label={t("다음 페이지", "Next page")}
+            </div>
+            <p className="result-count">
+              {t("상품", "Products")} {products.length}
+            </p>
+            {cards(
+              products.slice(
+                (activePage - 1) * pageSize,
+                activePage * pageSize,
+              ),
+            )}
+            {totalPages > 1 && (
+              <div
+                className="pagination"
+                role="navigation"
+                aria-label={t("상품 목록 페이지", "Product pages")}
               >
-                <FiChevronRight aria-hidden="true" />
-              </button>
-            </div>
-          )}
-        </main>
-      ) : (
-        <main>
-          <section className="hero">
-            <div className="hero-photo">
-              <Image src="/photos/hero.jpg" alt="" fill preload sizes="100vw" />
-            </div>
-            <div className="hero-copy">
-              <h1>{t("카페의 맛을 담은 레시피", "Recipes from the café")}</h1>
-              <p>
-                {t(
-                  "원두부터 음료와 디저트까지, 카페의 레시피를 한곳에서 만나보세요.",
-                  "Discover coffee beans, signature drinks and desserts in one place.",
+                <button
+                  disabled={activePage === 1}
+                  onClick={() => changePage(activePage - 1)}
+                  aria-label={t("이전 페이지", "Previous page")}
+                >
+                  <FiChevronLeft aria-hidden="true" />
+                </button>
+                {Array.from({ length: totalPages }, (_, i) => i + 1).map(
+                  (n) => (
+                    <button
+                      key={n}
+                      aria-current={activePage === n ? "page" : undefined}
+                      aria-label={lang ? "Page " + n : n + "페이지"}
+                      onClick={() => changePage(n)}
+                    >
+                      {n}
+                    </button>
+                  ),
                 )}
-              </p>
-              <Link className="browse" href="/products">
-                {t("레시피 둘러보기", "Browse recipes")}{" "}
-                <FiArrowRight size={16} aria-hidden="true" />
-              </Link>
-            </div>
-          </section>
-          <div className="wrap">
-            {groups.map((g) => (
-              <section
-                className="shelf"
-                id={g === "all" ? "latest" : g}
-                key={g}
-              >
+                <button
+                  disabled={activePage === totalPages}
+                  onClick={() => changePage(activePage + 1)}
+                  aria-label={t("다음 페이지", "Next page")}
+                >
+                  <FiChevronRight aria-hidden="true" />
+                </button>
+              </div>
+            )}
+          </main>
+        ) : (
+          <main>
+            <section className="hero">
+              <div className="hero-photo">
+                <Image
+                  src="/photos/hero.jpg"
+                  alt=""
+                  fill
+                  preload
+                  sizes="100vw"
+                />
+              </div>
+              <div className="hero-copy">
+                <h1>{t("카페의 맛을 담은 레시피", "Recipes from the café")}</h1>
+                <p>
+                  {t(
+                    "원두부터 음료와 디저트까지, 카페의 레시피를 한곳에서 만나보세요.",
+                    "Discover coffee beans, signature drinks and desserts in one place.",
+                  )}
+                </p>
+                <Link className="browse" href="/products">
+                  {t("레시피 둘러보기", "Browse recipes")}{" "}
+                  <FiArrowRight size={16} aria-hidden="true" />
+                </Link>
+              </div>
+            </section>
+            <div className="wrap">
+              {groups.map((g) => (
+                <section
+                  className="shelf"
+                  id={g === "all" ? "latest" : g}
+                  key={g}
+                >
+                  <div className="heading">
+                    <h2>{labels[g][lang]}</h2>
+                    <Link
+                      className="inline-flex items-center gap-1"
+                      aria-label={
+                        g === "all"
+                          ? undefined
+                          : t(
+                              labels[g][0] + " 더 보기",
+                              "View more " + labels[g][1].toLowerCase(),
+                            )
+                      }
+                      href={productListHref(g)}
+                    >
+                      {g === "all"
+                        ? t("전체 상품 보기", "View all products")
+                        : t("더 보기", "View more")}{" "}
+                      <FiChevronRight size={16} aria-hidden="true" />
+                    </Link>
+                  </div>
+                  {cards(
+                    items
+                      .filter((p) => g === "all" || p.group === g)
+                      .slice(0, 5),
+                  )}
+                </section>
+              ))}
+              <section id="notices" className="shelf notices">
                 <div className="heading">
-                  <h2>{labels[g][lang]}</h2>
+                  <h2>{t("공지사항", "Notices")}</h2>
                   <Link
+                    href="/notices"
                     className="inline-flex items-center gap-1"
-                    aria-label={
-                      g === "all"
-                        ? undefined
-                        : t(
-                            labels[g][0] + " 더 보기",
-                            "View more " + labels[g][1].toLowerCase(),
-                          )
-                    }
-                    href={productListHref(g)}
                   >
-                    {g === "all"
-                      ? t("전체 상품 보기", "View all products")
-                      : t("더 보기", "View more")}{" "}
+                    {t("전체 보기", "View all")}
                     <FiChevronRight size={16} aria-hidden="true" />
                   </Link>
                 </div>
-                {cards(
-                  items.filter((p) => g === "all" || p.group === g).slice(0, 5),
-                )}
+                <NoticeList />
               </section>
-            ))}
-            <section id="notices" className="shelf notices">
-              <div className="heading">
-                <h2>{t("공지사항", "Notices")}</h2>
-                <Link
-                  href="/notices"
-                  className="inline-flex items-center gap-1"
-                >
-                  {t("전체 보기", "View all")}
-                  <FiChevronRight size={16} aria-hidden="true" />
-                </Link>
-              </div>
-              <NoticeList />
-            </section>
-          </div>
-        </main>
-      )}
+            </div>
+          </main>
+        ))}
       <footer>
         <div className="wrap">
           <Wordmark />
@@ -554,30 +579,6 @@ export default function Home({
         onCancel={(event) => event.preventDefault()}
       >
         <span className="logout-spinner" aria-hidden="true" />
-      </dialog>
-      <dialog
-        ref={dialog}
-        onClose={() => setPanel(null)}
-        aria-labelledby="panel-title"
-      >
-        <div className="heading">
-          <h2 id="panel-title">{panel?.account[lang]}</h2>
-          <button
-            autoFocus
-            aria-label={t("계정 안내 닫기", "Close account information")}
-            onClick={() => dialog.current?.close()}
-          >
-            <FiX size={20} aria-hidden="true" />
-          </button>
-        </div>
-        {panel && (
-          <p>
-            {t(
-              "계정 기능은 준비 중입니다.",
-              "Account features are coming soon.",
-            )}
-          </p>
-        )}
       </dialog>
     </>
   );

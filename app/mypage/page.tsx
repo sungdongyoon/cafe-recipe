@@ -1,0 +1,66 @@
+import { io } from "next/cache";
+import { cookies } from "next/headers";
+import { authUrl, publicKey } from "../../lib/auth/config";
+import Dashboard from "../seller/dashboard";
+import Account from "./account";
+export const metadata = { title: "마이페이지 | Café Recipe" };
+export default async function Page({
+  searchParams,
+}: {
+  searchParams: Promise<{ tab?: string }>;
+}) {
+  await io();
+  const { createServerClient } = await import("@supabase/ssr");
+  const jar = await cookies();
+  const db = createServerClient(authUrl, publicKey, {
+    cookies: {
+      getAll: () => jar.getAll(),
+      setAll: () => {
+        /* The proxy refreshes the session before this page renders. */
+      },
+    },
+  });
+  const {
+    data: { user },
+  } = await db.auth.getUser();
+  if (!user) return null;
+  const { tab } = await searchParams;
+  const [settings, withdrawal] = await Promise.all([
+    db
+      .from("member_settings")
+      .select("nickname,avatar,bank,account_number,account_holder")
+      .eq("user_id", user.id)
+      .maybeSingle(),
+    db
+      .from("member_withdrawal_requests")
+      .select("user_id")
+      .eq("user_id", user.id)
+      .maybeSingle(),
+  ]);
+  if (settings.error || withdrawal.error)
+    throw new Error("Could not load account settings");
+  const { data: seller, error } = await db
+    .from("seller_applications")
+    .select("display_name,status")
+    .maybeSingle();
+  if (error) throw new Error("Could not load seller status");
+  const products =
+    tab === "sales" && seller?.status === "approved"
+      ? await db
+          .from("seller_products")
+          .select("id,title,category,cover_path")
+          .order("created_at", { ascending: false })
+      : { data: [], error: null };
+  if (products.error) throw new Error("Could not load seller products");
+  return (
+    <Account
+      tab={tab}
+      email={user.email!}
+      id={user.id}
+      settings={settings.data ?? {}}
+      requested={!!withdrawal.data}
+    >
+      <Dashboard seller={seller} products={products.data ?? []} />
+    </Account>
+  );
+}
