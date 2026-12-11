@@ -1,3 +1,4 @@
+import { getSellerProduct } from "../../../../lib/catalog";
 import { notFound } from "next/navigation";
 import Home from "../../../catalog-page";
 import { items, productSlug } from "../../../catalog";
@@ -15,7 +16,9 @@ async function resolveProduct(
   return (
     items.find(
       (product) => product.group === category && productSlug(product) === slug,
-    ) ?? notFound()
+    ) ??
+    (await getSellerProduct(category, slug)) ??
+    notFound()
   );
 }
 export async function generateMetadata({

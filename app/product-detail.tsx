@@ -1,14 +1,21 @@
 "use client";
 
+import { mediaUrl } from "./product-media";
 import Image from "next/image";
 import ProductGallery from "./product-gallery";
 import Link from "next/link";
 import { useState, useSyncExternalStore } from "react";
 import { FiBookmark, FiChevronRight } from "react-icons/fi";
-import { labels, productHref, productListHref, type Product } from "./catalog";
+import {
+  labels,
+  productHref,
+  productListHref,
+  type DemoProduct,
+  type Product,
+} from "./catalog";
 import { useLanguage } from "./language";
 
-const sellerPhotos: Record<Product["seller"], string> = {
+const sellerPhotos: Record<DemoProduct["seller"], string> = {
   "Studio Morrow": "latte",
   "Field Roasters": "beans",
   "Maison Levain": "croissant",
@@ -103,12 +110,28 @@ export default function ProductDetail({
   );
   const [message, setMessage] = useState<"storage" | "purchase" | null>(null);
   const title = product.name[lang];
-  const photo = "/photos/detail/" + product.photo + ".jpg";
+  const uploaded = "id" in product && product.coverPath;
+  const photo = uploaded
+    ? mediaUrl(uploaded)
+    : "/photos/detail/" + product.photo + ".jpg";
   function toggleSave() {
     try {
+      if (
+        !window.confirm(
+          saved
+            ? t("보관함에서 삭제하시겠습니까?", "Remove from your collection?")
+            : t("보관함에 저장하시겠습니까?", "Save to your collection?"),
+        )
+      )
+        return;
       if (saved) localStorage.removeItem(key);
       else localStorage.setItem(key, "1");
       window.dispatchEvent(new Event("bookmark-change"));
+      window.alert(
+        saved
+          ? t("보관함에서 삭제했습니다.", "Removed from your collection.")
+          : t("보관함에 저장했습니다.", "Saved to your collection."),
+      );
       setMessage(null);
     } catch {
       setMessage("storage");
@@ -132,6 +155,7 @@ export default function ProductDetail({
           <div className="detail-image">
             <Image
               src={photo}
+              unoptimized={!!uploaded}
               fill
               sizes="(max-width: 680px) calc(100vw - 32px), (max-width: 1112px) 52vw, 540px"
               alt={title}
@@ -146,7 +170,13 @@ export default function ProductDetail({
               <h1>{title}</h1>
               <div className="detail-seller">
                 <Image
-                  src={"/photos/" + sellerPhotos[product.seller] + ".jpg"}
+                  src={
+                    "/photos/" +
+                    ("id" in product
+                      ? product.photo
+                      : sellerPhotos[product.seller]) +
+                    ".jpg"
+                  }
                   width={24}
                   height={24}
                   sizes="24px"
@@ -155,10 +185,18 @@ export default function ProductDetail({
                 <strong>{product.seller}</strong>
               </div>
             </div>
-            <p className="detail-tags">
-              #{labels[product.group][lang].replaceAll(" ", "")}　#
-              {product.seller.replaceAll(" ", "")}
-            </p>
+            {"id" in product ? (
+              product.hashtags.length > 0 && (
+                <p className="detail-tags">
+                  {product.hashtags.map((tag) => "#" + tag).join(" ")}
+                </p>
+              )
+            ) : (
+              <p className="detail-tags">
+                #{labels[product.group][lang].replaceAll(" ", "")}　#
+                {product.seller.replaceAll(" ", "")}
+              </p>
+            )}
 
             <strong className="detail-price">
               {lang ? "₩" : ""}
@@ -213,11 +251,22 @@ export default function ProductDetail({
         </section>
         <section className="detail-description">
           <h2>{t("상품 설명", "Product description")}</h2>
-          <p>{notes[product.photo][lang]}</p>
-          {tastingNotes[product.group][lang].map((paragraph) => (
-            <p key={paragraph}>{paragraph}</p>
-          ))}
-          <ProductGallery product={product} />
+          {"id" in product ? (
+            <>
+              <p style={{ whiteSpace: "pre-line" }}>{product.description}</p>
+              {product.galleryPaths.length > 0 && (
+                <ProductGallery product={product} />
+              )}
+            </>
+          ) : (
+            <>
+              <p>{notes[product.photo][lang]}</p>
+              {tastingNotes[product.group][lang].map((paragraph) => (
+                <p key={paragraph}>{paragraph}</p>
+              ))}
+              <ProductGallery product={product} />
+            </>
+          )}
         </section>
       </div>
     </main>

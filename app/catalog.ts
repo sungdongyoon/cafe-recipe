@@ -220,13 +220,27 @@ export const items = [
     price: 19500,
   },
 ] as const;
-export type Product = (typeof items)[number];
+export type DemoProduct = (typeof items)[number];
+export type SellerProduct = {
+  id: string;
+  group: Exclude<Group, "all">;
+  photo: DemoProduct["photo"];
+  name: Pair;
+  seller: string;
+  price: number;
+  coverPath: string | null;
+  hashtags: string[];
+  galleryPaths: string[];
+  description?: string;
+};
+export type Product = DemoProduct | SellerProduct;
 
 export function productListHref(group: Group) {
   return group === "all" ? "/products" : "/products/" + group;
 }
 
 export function productSlug(product: Product) {
+  if ("id" in product) return product.id;
   return product.name[1]
     .normalize("NFKD")
     .replace(/[\u0300-\u036f]/g, "")

@@ -1,5 +1,6 @@
 "use client";
 
+import { mediaUrl } from "./product-media";
 import Image from "next/image";
 import { useRef, useState } from "react";
 import { FiChevronLeft, FiChevronRight, FiPlay, FiX } from "react-icons/fi";
@@ -23,13 +24,30 @@ export default function ProductGallery({ product }: { product: Product }) {
   const photos = collections[product.group].filter(
     (name) => name !== product.photo,
   );
-  const media = [
-    { photo: product.photo, video: false },
-    { photo: product.photo, video: true },
-    ...photos.map((photo) => ({ photo, video: false })),
-  ];
+  const media =
+    "id" in product
+      ? product.galleryPaths.map((path) => ({
+          src: mediaUrl(path),
+          video: /\.(mp4|webm)$/i.test(path),
+          thumbnail: /\.(mp4|webm)$/i.test(path)
+            ? product.coverPath
+              ? mediaUrl(product.coverPath)
+              : "/photos/" + product.photo + ".jpg"
+            : mediaUrl(path),
+        }))
+      : [
+          { photo: product.photo, video: false },
+          { photo: product.photo, video: true },
+          ...photos.map((photo) => ({ photo, video: false })),
+        ].map((item) => ({
+          src: item.video
+            ? "/previews/" + item.photo + ".webm"
+            : "/photos/detail/" + item.photo + ".jpg",
+          thumbnail: "/photos/" + item.photo + ".jpg",
+          video: item.video,
+        }));
   const active = selected === null ? null : media[selected];
-  const path = (name: string) => "/photos/detail/" + name + ".jpg";
+
   function move(direction: number) {
     const el = track.current;
     if (el)
@@ -72,7 +90,7 @@ export default function ProductGallery({ product }: { product: Product }) {
         >
           {media.map((item, index) => (
             <button
-              key={item.photo + item.video}
+              key={item.src}
               aria-label={
                 title +
                 " · " +
@@ -88,11 +106,8 @@ export default function ProductGallery({ product }: { product: Product }) {
               }}
             >
               <Image
-                src={
-                  item.video
-                    ? "/photos/" + item.photo + ".jpg"
-                    : path(item.photo)
-                }
+                src={item.thumbnail}
+                unoptimized={"id" in product}
                 alt=""
                 fill
                 sizes="(max-width: 1100px) 20vw, 200px"
@@ -122,7 +137,7 @@ export default function ProductGallery({ product }: { product: Product }) {
         {active &&
           (active.video ? (
             <video
-              src={"/previews/" + active.photo + ".webm"}
+              src={active.src}
               autoPlay
               controls
               playsInline
@@ -130,7 +145,8 @@ export default function ProductGallery({ product }: { product: Product }) {
             />
           ) : (
             <Image
-              src={path(active.photo)}
+              src={active.src}
+              unoptimized={"id" in product}
               alt={
                 title +
                 " · " +
