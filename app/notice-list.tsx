@@ -20,8 +20,8 @@ const notices = [
     pinned: true,
     title: ["판매자 등록 안내", "Seller registration guide"],
     body: [
-      "판매자 등록 기능을 준비 중입니다. 등록 방법과 오픈 일정은 공지사항에서 안내해 드릴 예정입니다.",
-      "Seller registration is in development. Registration details and the launch date will be announced here.",
+      "로그인 후 판매 관리에서 판매자 등록을 선택하세요. 판매자 표시명과 정산 정보를 입력하면 등록 심사를 신청할 수 있습니다.",
+      "Sign in and open Sales management and select Seller registration. Enter your seller name and payout details to submit an application for review.",
     ],
   },
   {

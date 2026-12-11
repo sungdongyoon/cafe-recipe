@@ -1,3 +1,4 @@
+import ProductList from "../product-list";
 import { notFound } from "next/navigation";
 import { groups, labels } from "../../catalog";
 import Home from "../../catalog-page";
@@ -17,5 +18,9 @@ export async function generateMetadata({
 export default async function CategoryPage({
   params,
 }: PageProps<"/products/[category]">) {
-  return <Home category={await getCategory(params)} />;
+  return (
+    <ProductList>
+      <Home category={await getCategory(params)} />
+    </ProductList>
+  );
 }
