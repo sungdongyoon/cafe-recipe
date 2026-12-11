@@ -31,3 +31,7 @@ Use React Icons for UI icons. Prefer the Feather family (`react-icons/fi`) for c
 - Animate only meaningful state changes, for 150–250ms. Use ease-out on entry and ease-in on exit. Respect reduced-motion preferences and avoid ornamental looping animations.
 - Use layout-shaped skeletons with a screen reader status for pending content. Prefer specific action labels that name the outcome.
 - When implementing dark mode, use dark gray surfaces and lower-chroma brand accents than in light mode. Recheck contrast for each foreground/background pair.
+
+## User action feedback
+
+For user-initiated saves, updates, submissions, removals and session changes, validate first and ask for confirmation naming the action and its target. Declining must preserve the current state and inputs. Cancel buttons and Escape dismiss the editor immediately without a confirmation or completion alert. For other successful actions, show a localized completion alert before redirecting or reloading. Distinguish a submitted request from an approved change. Show failures separately. Ordinary field entry, navigation, browsing and filtering do not commit changes.
