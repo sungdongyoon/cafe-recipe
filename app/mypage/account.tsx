@@ -1,6 +1,5 @@
 "use client";
-import ProductCollection from "./product-collection";
-import { items } from "../catalog";
+
 import FilePicker from "../file-picker";
 import Image from "next/image";
 import Link from "next/link";
@@ -86,12 +85,8 @@ export default function Account(props: Props) {
         </nav>
       </aside>
       <div className={styles.content}>
-        {current[0] === "sales" || current[0] === "bookmarks" ? (
+        {["sales", "bookmarks", "purchases"].includes(current[0]) ? (
           props.children
-        ) : current[0] === "purchases" ? (
-          <ProductCollection
-            products={process.env.NODE_ENV === "development" ? items : []}
-          />
         ) : (
           <Panel
             key={current[0]}
