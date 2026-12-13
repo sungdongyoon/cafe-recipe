@@ -1,6 +1,6 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
-import { FiUpload, FiX } from "react-icons/fi";
+import { FiUpload, FiX, FiFileText } from "react-icons/fi";
 import { useLanguage } from "./language";
 import styles from "./file-picker.module.css";
 
@@ -49,13 +49,19 @@ export default function FilePicker({
 }: Props) {
   const [lang] = useLanguage(),
     [files, setFiles] = useState<File[]>([]);
-  const text = accept.includes("video/")
+  const pdf = accept === "application/pdf";
+  const input = useRef<HTMLInputElement>(null);
+  const text = pdf
     ? lang
-      ? "Choose images or videos"
-      : "이미지·영상 불러오기"
-    : lang
-      ? "Choose image"
-      : "이미지 불러오기";
+      ? "Choose PDF"
+      : "PDF 불러오기"
+    : accept.includes("video/")
+      ? lang
+        ? "Choose images or videos"
+        : "이미지·영상 불러오기"
+      : lang
+        ? "Choose image"
+        : "이미지 불러오기";
   function update(next: File[]) {
     setFiles(next);
     onFilesChange?.(next);
@@ -70,6 +76,7 @@ export default function FilePicker({
         <FiUpload aria-hidden="true" />
         {text}
         <input
+          ref={input}
           type="file"
           aria-label={label + " · " + text}
           name={name}
@@ -88,9 +95,16 @@ export default function FilePicker({
         <ul className={styles.list}>
           {files.map((file, index) => (
             <li key={index}>
-              <Thumbnail file={file} />
-              <span>{file.name}</span>
-              {multiple && (
+              {pdf ? (
+                <FiFileText aria-hidden="true" />
+              ) : (
+                <Thumbnail file={file} />
+              )}
+              <span>
+                {file.name}
+                {pdf && " · " + (file.size / 1048576).toFixed(2) + " MB"}
+              </span>
+              {(multiple || pdf) && (
                 <button
                   type="button"
                   aria-label={
@@ -107,6 +121,7 @@ export default function FilePicker({
                       )
                     )
                       return;
+                    if (pdf && input.current) input.current.value = "";
                     update(files.filter((_, i) => i !== index));
                     window.alert(
                       lang

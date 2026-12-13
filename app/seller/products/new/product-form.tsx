@@ -27,11 +27,29 @@ export default function ProductForm() {
     setFailed(false);
     const values = new FormData(e.currentTarget);
     setMessage("");
+    const pdf = values.get("pdf");
     const cover = values.get("cover");
     const db = browserClient();
     const bucket = db.storage.from(mediaBucket);
     const uploaded: string[] = [];
+    const recipePath = crypto.randomUUID() + ".pdf";
+    let uploadedPdf = false;
     try {
+      if (
+        !(pdf instanceof File) ||
+        pdf.type !== "application/pdf" ||
+        pdf.size > fileLimit ||
+        (await pdf.slice(0, 5).text()) !== "%PDF-"
+      ) {
+        setMessage(
+          t(
+            "50MB 이하의 PDF 파일을 선택해 주세요.",
+            "Select a PDF up to 50 MB.",
+          ),
+        );
+        setBusy(false);
+        return;
+      }
       if (
         !(cover instanceof File) ||
         !cover.size ||
@@ -64,7 +82,14 @@ export default function ProductForm() {
         if (error) throw error;
         uploaded.push(path);
       }
+
+      const result = await db.storage
+        .from("recipe-pdfs")
+        .upload(recipePath, pdf, { contentType: "application/pdf" });
+      if (result.error) throw result.error;
+      uploadedPdf = true;
       const { error } = await db.from("seller_products").insert({
+        recipe_path: recipePath,
         cover_path: uploaded[0],
         gallery_paths: uploaded.slice(1),
         hashtags: [
@@ -84,6 +109,11 @@ export default function ProductForm() {
       router.replace("/seller");
       router.refresh();
     } catch {
+      if (uploadedPdf)
+        await db.storage
+          .from("recipe-pdfs")
+          .remove([recipePath])
+          .catch(() => {});
       if (uploaded.length) await bucket.remove(uploaded).catch(() => {});
       setBusy(false);
       setFailed(true);
@@ -162,6 +192,21 @@ export default function ProductForm() {
                 {t(
                   "JPG, PNG, WebP 이미지와 MP4, WebM 영상 · 파일당 최대 50MB",
                   "JPG, PNG, WebP images and MP4, WebM videos · up to 50 MB per file",
+                )}
+              </p>
+            </div>
+            <div className="grid gap-2 text-sm font-medium">
+              <span>{t("레시피 PDF", "Recipe PDF")}</span>
+              <FilePicker
+                label={t("레시피 PDF", "Recipe PDF")}
+                name="pdf"
+                accept="application/pdf"
+                required
+              />
+              <p className="product-media-hint">
+                {t(
+                  "구매자만 열람하고 다운로드할 수 있어요. PDF 1개 · 최대 50MB",
+                  "Buyers can preview and download one PDF up to 50 MB.",
                 )}
               </p>
             </div>
