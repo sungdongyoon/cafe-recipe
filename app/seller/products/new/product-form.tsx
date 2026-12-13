@@ -158,7 +158,7 @@ export default function ProductForm() {
                 accept={mediaTypes}
                 onFilesChange={setGallery}
               />
-              <p>
+              <p className="product-media-hint">
                 {t(
                   "JPG, PNG, WebP 이미지와 MP4, WebM 영상 · 파일당 최대 50MB",
                   "JPG, PNG, WebP images and MP4, WebM videos · up to 50 MB per file",

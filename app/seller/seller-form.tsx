@@ -97,7 +97,6 @@ export default function SellerForm() {
       const { error } = await browserClient()
         .from("seller_applications")
         .insert({
-          display_name: settings.nickname,
           seller_type: type,
           bank_name: settings.bank,
           account_number: settings.account_number,

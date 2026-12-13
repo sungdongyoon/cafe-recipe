@@ -5,10 +5,9 @@ import { useEffect, useRef, useState, type FormEvent } from "react";
 import { browserClient } from "../../../lib/auth/browser";
 import { useLanguage } from "../../language";
 
-type Kind = "name" | "business" | "payout";
+type Kind = "business" | "payout";
 type Profile = {
   user_id: string;
-  display_name: string;
   account_last4: string;
   bank_name: string;
   account_holder: string;
@@ -17,7 +16,7 @@ type Profile = {
   representative: string | null;
   business_number: string | null;
 };
-export default function SellerEditor() {
+export default function SellerEditor({ nickname }: { nickname: string }) {
   const [lang] = useLanguage(),
     router = useRouter();
   const t = (ko: string, en: string) => (lang ? en : ko);
@@ -44,7 +43,7 @@ export default function SellerEditor() {
       const p = await db
         .from("seller_applications")
         .select(
-          "user_id,display_name,bank_name,account_last4,account_holder,seller_type,company_name,representative,business_number",
+          "user_id,bank_name,account_last4,account_holder,seller_type,company_name,representative,business_number",
         )
         .eq("status", "approved")
         .maybeSingle();
@@ -75,14 +74,12 @@ export default function SellerEditor() {
     if (!profile || busy) return;
     if (
       !window.confirm(
-        kind === "name"
-          ? t("판매자명을 변경하시겠습니까?", "Change seller name?")
-          : kind === "payout"
-            ? t("정산 계좌를 변경하시겠습니까?", "Change your payout account?")
-            : t(
-                "사업자 정보를 변경하시겠습니까?",
-                "Change your business details?",
-              ),
+        kind === "payout"
+          ? t("정산 계좌를 변경하시겠습니까?", "Change your payout account?")
+          : t(
+              "사업자 정보를 변경하시겠습니까?",
+              "Change your business details?",
+            ),
       )
     )
       return;
@@ -93,16 +90,7 @@ export default function SellerEditor() {
     setFailed(false);
     try {
       const db = browserClient();
-      if (kind === "name") {
-        const { data, error } = await db
-          .from("seller_applications")
-          .update({ display_name: v("name") })
-          .eq("user_id", profile.user_id)
-          .select("display_name")
-          .single();
-        if (error) throw error;
-        setProfile({ ...profile, display_name: data.display_name });
-      } else if (kind === "payout") {
+      if (kind === "payout") {
         const { data, error } = await db
           .from("seller_applications")
           .update({
@@ -132,11 +120,9 @@ export default function SellerEditor() {
         setProfile({ ...profile, ...data });
       }
       window.alert(
-        kind === "name"
-          ? t("판매자명을 변경했습니다.", "Seller name changed.")
-          : kind === "payout"
-            ? t("정산 계좌를 변경했습니다.", "Payout account changed.")
-            : t("사업자 정보를 변경했습니다.", "Business details updated."),
+        kind === "payout"
+          ? t("정산 계좌를 변경했습니다.", "Payout account changed.")
+          : t("사업자 정보를 변경했습니다.", "Business details updated."),
       );
       dialog.current?.close();
     } catch {
@@ -164,10 +150,7 @@ export default function SellerEditor() {
           <div className="seller-summary">
             <h3>{t("판매자명", "Seller name")}</h3>
             <div className="seller-value">
-              <span>{profile.display_name}</span>
-              <button onClick={() => openEditor("name")}>
-                {t("변경하기", "Change name")}
-              </button>
+              <span>{nickname}</span>
             </div>
           </div>
           <div className="seller-summary">
@@ -225,24 +208,11 @@ export default function SellerEditor() {
             >
               <form onSubmit={(e) => save(e, editing)}>
                 <h2 id="seller-change-title">
-                  {editing === "name"
-                    ? t("판매자명 변경", "Change seller name")
-                    : editing === "payout"
-                      ? t("정산 계좌 변경", "Change payout account")
-                      : t("사업자 정보 변경", "Change business details")}
+                  {editing === "payout"
+                    ? t("정산 계좌 변경", "Change payout account")
+                    : t("사업자 정보 변경", "Change business details")}
                 </h2>
-                {editing === "name" ? (
-                  <label>
-                    {t("판매자명", "Seller name")}
-                    <input
-                      name="name"
-                      defaultValue={profile.display_name}
-                      maxLength={80}
-                      required
-                      pattern=".*\S.*"
-                    />
-                  </label>
-                ) : editing === "payout" ? (
+                {editing === "payout" ? (
                   <>
                     <label>
                       {t("새 은행명", "New bank")}
@@ -345,11 +315,9 @@ export default function SellerEditor() {
                     {t("취소", "Cancel")}
                   </button>
                   <button className="seller-submit" disabled={busy}>
-                    {editing === "name"
-                      ? t("판매자명 저장", "Save seller name")
-                      : editing === "payout"
-                        ? t("계좌 변경사항 저장", "Save payout account")
-                        : t("사업자 정보 저장", "Save business details")}
+                    {editing === "payout"
+                      ? t("계좌 변경사항 저장", "Save payout account")
+                      : t("사업자 정보 저장", "Save business details")}
                   </button>
                 </div>
               </form>

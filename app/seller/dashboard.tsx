@@ -20,8 +20,10 @@ type Product = {
 export default function Dashboard({
   seller,
   products,
+  nickname,
 }: {
-  seller: { display_name: string; status: keyof typeof states } | null;
+  nickname: string;
+  seller: { status: keyof typeof states } | null;
   products: Product[];
 }) {
   const [lang] = useLanguage();
@@ -31,14 +33,13 @@ export default function Dashboard({
     <main className="seller-page sales-dashboard">
       <h1>{t("판매 관리", "Sales management")}</h1>
       {approved ? (
-        <SellerEditor />
+        <SellerEditor nickname={nickname} />
       ) : (
         <section>
           <h2>{t("판매자 정보", "Seller information")}</h2>
           {seller && (
             <p>
-              <strong>{seller.display_name}</strong> ·{" "}
-              {states[seller.status][lang]}
+              <strong>{nickname}</strong> · {states[seller.status][lang]}
             </p>
           )}
           {!seller && (

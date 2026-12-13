@@ -1,4 +1,6 @@
 "use client";
+import ProductCollection from "./product-collection";
+import { items } from "../catalog";
 import FilePicker from "../file-picker";
 import Image from "next/image";
 import Link from "next/link";
@@ -10,6 +12,8 @@ import styles from "./account.module.css";
 const menus = [
   ["info", "내 정보", "My information"],
   ["sales", "판매 관리", "Sales management"],
+  ["purchases", "구매목록", "Purchases"],
+  ["bookmarks", "보관함", "Saved items"],
   ["password", "비밀번호 변경", "Change password"],
   ["withdraw", "회원 탈퇴", "Close account"],
 ];
@@ -31,6 +35,7 @@ type Props = {
   tab?: string;
   settings: Settings;
   email: string;
+  pendingEmail: string;
   id: string;
   requested: boolean;
   children: ReactNode;
@@ -41,19 +46,21 @@ async function avatarData(file: File) {
     const canvas = document.createElement("canvas");
     canvas.width = canvas.height = 192;
     const size = Math.min(bitmap.width, bitmap.height);
-    canvas
-      .getContext("2d")!
-      .drawImage(
-        bitmap,
-        (bitmap.width - size) / 2,
-        (bitmap.height - size) / 2,
-        size,
-        size,
-        0,
-        0,
-        192,
-        192,
-      );
+    const context = canvas.getContext("2d")!;
+    // JPEG cannot store alpha. Composite transparent pixels onto white first.
+    context.fillStyle = "oklch(100% 0 0)";
+    context.fillRect(0, 0, canvas.width, canvas.height);
+    context.drawImage(
+      bitmap,
+      (bitmap.width - size) / 2,
+      (bitmap.height - size) / 2,
+      size,
+      size,
+      0,
+      0,
+      192,
+      192,
+    );
     return canvas.toDataURL("image/jpeg", 0.88);
   } finally {
     bitmap.close();
@@ -79,8 +86,12 @@ export default function Account(props: Props) {
         </nav>
       </aside>
       <div className={styles.content}>
-        {current[0] === "sales" ? (
+        {current[0] === "sales" || current[0] === "bookmarks" ? (
           props.children
+        ) : current[0] === "purchases" ? (
+          <ProductCollection
+            products={process.env.NODE_ENV === "development" ? items : []}
+          />
         ) : (
           <Panel
             key={current[0]}
@@ -95,7 +106,8 @@ export default function Account(props: Props) {
 }
 function Panel({
   settings,
-  email,
+  email: initialEmail,
+  pendingEmail: initialPendingEmail,
   id,
   requested,
   section,
@@ -110,6 +122,35 @@ function Panel({
     [sent, setSent] = useState(requested),
     [busy, setBusy] = useState(false),
     [message, setMessage] = useState("");
+  const [email, setEmail] = useState(initialEmail);
+  const [pendingEmail, setPendingEmail] = useState(initialPendingEmail);
+  useEffect(() => {
+    if (section !== "info" || !pendingEmail) return;
+    let active = true,
+      checking = false;
+    async function refreshEmail() {
+      if (checking || document.visibilityState !== "visible") return;
+      checking = true;
+      try {
+        const { data, error } = await browserClient().auth.getUser();
+        if (active && !error && data.user?.id === id && data.user.email) {
+          setEmail(data.user.email);
+          setPendingEmail(data.user.new_email || "");
+        }
+      } finally {
+        checking = false;
+      }
+    }
+    window.addEventListener("focus", refreshEmail);
+    document.addEventListener("visibilitychange", refreshEmail);
+    const timer = window.setInterval(refreshEmail, 15000);
+    return () => {
+      active = false;
+      window.clearInterval(timer);
+      window.removeEventListener("focus", refreshEmail);
+      document.removeEventListener("visibilitychange", refreshEmail);
+    };
+  }, [pendingEmail, section, id]);
   const [draftPhoto, setDraftPhoto] = useState("");
   useEffect(
     () => () => {
@@ -217,12 +258,13 @@ function Panel({
           )
         )
           return;
-        const { error } = await db.auth.updateUser({ email: v("email") });
+        const { data, error } = await db.auth.updateUser({ email: v("email") });
         if (error) throw error;
+        setPendingEmail(data.user?.new_email || "");
         window.alert(
           t(
-            "이메일 변경 인증 메일을 확인해 주세요.",
-            "Check your inbox to confirm the email change.",
+            "기존 이메일과 변경할 이메일로 보낸 인증 링크를 각각 확인해 주세요.",
+            "Confirm the links sent to both your current and new email addresses.",
           ),
         );
         setEdit("");
@@ -347,6 +389,20 @@ function Panel({
                             "No bank account registered.",
                           )}
                 </p>
+              )}
+              {key === "email" && pendingEmail && (
+                <div className={styles.emailPending} role="status">
+                  <strong>{t("인증 대기 중", "Pending verification")}</strong>
+                  <p>
+                    {t(
+                      "기존 이메일과 변경할 이메일로 받은 인증 링크를 각각 눌러 주세요.",
+                      "Open the confirmation link in both your current and new inboxes.",
+                    )}
+                  </p>
+                  <p>
+                    {t("변경할 이메일", "New email")} · {pendingEmail}
+                  </p>
+                </div>
               )}
               {edit === key && (
                 <form onSubmit={save}>

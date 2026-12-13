@@ -1,6 +1,8 @@
 import { io } from "next/cache";
 import { cookies } from "next/headers";
 import { authUrl, publicKey } from "../../lib/auth/config";
+import { listSellerProducts } from "../../lib/catalog";
+import { Bookmarks } from "./product-collection";
 import Dashboard from "../seller/dashboard";
 import Account from "./account";
 export const metadata = { title: "마이페이지 | Café Recipe" };
@@ -41,7 +43,7 @@ export default async function Page({
     throw new Error("Could not load account settings");
   const { data: seller, error } = await db
     .from("seller_applications")
-    .select("display_name,status")
+    .select("status")
     .maybeSingle();
   if (error) throw new Error("Could not load seller status");
   const products =
@@ -56,11 +58,23 @@ export default async function Page({
     <Account
       tab={tab}
       email={user.email!}
+      pendingEmail={user.new_email || ""}
       id={user.id}
       settings={settings.data ?? {}}
       requested={!!withdrawal.data}
     >
-      <Dashboard seller={seller} products={products.data ?? []} />
+      {tab === "bookmarks" ? (
+        <Bookmarks
+          memberId={user.id}
+          registered={await listSellerProducts("all")}
+        />
+      ) : (
+        <Dashboard
+          nickname={settings.data?.nickname ?? ""}
+          seller={seller}
+          products={products.data ?? []}
+        />
+      )}
     </Account>
   );
 }
