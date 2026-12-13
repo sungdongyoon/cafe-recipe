@@ -4,6 +4,10 @@ import { hasPasswordLogin, isMember } from "./lib/auth/config";
 export async function proxy(request: NextRequest) {
   const { client, auth, finish } = requestAuth(request);
   if (
+    (process.env.NODE_ENV === "development" &&
+      request.nextUrl.pathname === "/checkout/result" &&
+      request.nextUrl.searchParams.has("preview") &&
+      !request.nextUrl.searchParams.has("paymentKey")) ||
     request.nextUrl.pathname === "/" ||
     request.nextUrl.pathname === "/notices" ||
     request.nextUrl.pathname.startsWith("/products")
