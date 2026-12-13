@@ -13,7 +13,9 @@ export default async function CatalogPage(props: {
   const memberId = (await headers()).get("x-cafe-member-id") ?? "";
   const registeredProducts = props.category
     ? await listSellerProducts(props.category)
-    : [];
+    : !props.children && !props.noticesPage && !props.product
+      ? await listSellerProducts("all")
+      : [];
   return (
     <Home
       registeredProducts={registeredProducts}

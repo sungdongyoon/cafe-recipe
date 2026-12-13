@@ -2,22 +2,15 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import styles from "./account.module.css";
-import {
-  FiArrowRight,
-  FiBookmark,
-  FiChevronLeft,
-  FiChevronRight,
-} from "react-icons/fi";
+import EmptyProducts from "../empty-products";
+import { FiChevronLeft, FiChevronRight } from "react-icons/fi";
 import { subscribe, bookmarkPrefix } from "../bookmarks";
 import Loading from "../loading";
 import { useState, useSyncExternalStore } from "react";
 import {
   groups,
-  items,
   labels,
   productHref,
-  productListHref,
   type Group,
   type Product,
 } from "../catalog";
@@ -61,7 +54,7 @@ export function Bookmarks({
       </p>
     );
   const saved = new Set<string>(JSON.parse(snapshot));
-  const products = [...registered, ...items].filter((product) =>
+  const products = registered.filter((product) =>
     saved.has(productHref(product)),
   );
   return <ProductCollection products={products} bookmarks />;
@@ -120,7 +113,7 @@ export default function ProductCollection({
         <ul className="sales-products">
           {visible.slice(start, start + pageSize).map((product) => {
             const href = productHref(product);
-            const cover = "id" in product && product.coverPath;
+            const cover = product.coverPath;
             return (
               <li key={href}>
                 <Link className="card" href={href}>
@@ -143,42 +136,11 @@ export default function ProductCollection({
             );
           })}
         </ul>
-      ) : bookmarks ? (
-        <div className={styles.emptyBookmarks}>
-          <div className={styles.bookmarkArt} aria-hidden="true">
-            <FiBookmark size={48} strokeWidth={1.6} fill="var(--brand)" />
-          </div>
-          <div role="status">
-            <h3>
-              {category === "all"
-                ? lang
-                  ? "Your collection is empty"
-                  : "아직 보관함이 비어 있어요"
-                : lang
-                  ? "Nothing saved in this category"
-                  : "이 카테고리에 저장한 상품이 없어요"}
-            </h3>
-            <p>
-              {lang
-                ? "Select “Save to collection” on a product page to find it here."
-                : "상품 상세에서 ‘보관함 저장’을 누르면 여기에 모아 볼 수 있어요."}
-            </p>
-          </div>
-          <Link href={productListHref(category)}>
-            {category === "all"
-              ? lang
-                ? "Browse products"
-                : "상품 둘러보기"
-              : lang
-                ? "Browse " + labels[category][1].toLowerCase()
-                : labels[category][0] + " 둘러보기"}
-            <FiArrowRight aria-hidden="true" size={16} />
-          </Link>
-        </div>
       ) : (
-        <p role="status">
-          {lang ? "No purchases yet." : "구매한 상품이 없습니다."}
-        </p>
+        <EmptyProducts
+          kind={bookmarks ? "bookmarks" : "purchases"}
+          category={category}
+        />
       )}
       {totalPages > 1 && (
         <div

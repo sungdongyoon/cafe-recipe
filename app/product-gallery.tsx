@@ -7,12 +7,6 @@ import { FiChevronLeft, FiChevronRight, FiPlay, FiX } from "react-icons/fi";
 import { type Product } from "./catalog";
 import { useLanguage } from "./language";
 
-const collections = {
-  drink: ["brew", "coffee", "beans", "roast"],
-  bean: ["beans", "roast", "brew", "coffee", "latte"],
-  dessert: ["bakery", "pastry", "dessert", "brew"],
-};
-
 export default function ProductGallery({ product }: { product: Product }) {
   const [lang] = useLanguage();
   const t = (ko: string, en: string) => (lang ? en : ko);
@@ -21,31 +15,15 @@ export default function ProductGallery({ product }: { product: Product }) {
   const [selected, setSelected] = useState<number | null>(null);
   const [edges, setEdges] = useState({ first: true, last: false });
   const title = product.name[lang];
-  const photos = collections[product.group].filter(
-    (name) => name !== product.photo,
-  );
-  const media =
-    "id" in product
-      ? product.galleryPaths.map((path) => ({
-          src: mediaUrl(path),
-          video: /\.(mp4|webm)$/i.test(path),
-          thumbnail: /\.(mp4|webm)$/i.test(path)
-            ? product.coverPath
-              ? mediaUrl(product.coverPath)
-              : "/photos/" + product.photo + ".jpg"
-            : mediaUrl(path),
-        }))
-      : [
-          { photo: product.photo, video: false },
-          { photo: product.photo, video: true },
-          ...photos.map((photo) => ({ photo, video: false })),
-        ].map((item) => ({
-          src: item.video
-            ? "/previews/" + item.photo + ".webm"
-            : "/photos/detail/" + item.photo + ".jpg",
-          thumbnail: "/photos/" + item.photo + ".jpg",
-          video: item.video,
-        }));
+  const media = product.galleryPaths.map((path) => ({
+    src: mediaUrl(path),
+    video: /\.(mp4|webm)$/i.test(path),
+    thumbnail: /\.(mp4|webm)$/i.test(path)
+      ? product.coverPath
+        ? mediaUrl(product.coverPath)
+        : "/photos/" + product.photo + ".jpg"
+      : mediaUrl(path),
+  }));
   const active = selected === null ? null : media[selected];
 
   function move(direction: number) {
@@ -107,7 +85,7 @@ export default function ProductGallery({ product }: { product: Product }) {
             >
               <Image
                 src={item.thumbnail}
-                unoptimized={"id" in product}
+                unoptimized
                 alt=""
                 fill
                 sizes="(max-width: 1100px) 20vw, 200px"
@@ -146,7 +124,7 @@ export default function ProductGallery({ product }: { product: Product }) {
           ) : (
             <Image
               src={active.src}
-              unoptimized={"id" in product}
+              unoptimized
               alt={
                 title +
                 " · " +

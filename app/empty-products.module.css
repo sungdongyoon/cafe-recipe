@@ -1,0 +1,42 @@
+.empty {
+  display: grid;
+  justify-items: center;
+  gap: 24px;
+  padding: 64px 16px;
+  border-top: 1px solid var(--line);
+  text-align: center;
+  word-break: keep-all;
+  text-wrap: balance;
+}
+.art {
+  display: grid;
+  place-items: center;
+  width: 88px;
+  height: 88px;
+  border-radius: 50%;
+  background: oklch(97% 0.074 119);
+}
+.art svg {
+  transform: rotate(10deg);
+}
+.empty :is(h2, h3) {
+  font-size: clamp(18px, 2vw, 22px);
+  font-weight: 600;
+}
+.empty p {
+  margin-top: 8px;
+  color: var(--muted);
+  font-size: 14px;
+  line-height: 1.6;
+}
+.empty a {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  background: var(--brand);
+  color: var(--on-brand);
+  padding: 12px 20px;
+  border-radius: 8px;
+  font-weight: 600;
+  font-size: 14px;
+}

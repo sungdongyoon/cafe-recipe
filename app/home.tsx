@@ -19,13 +19,13 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import {
   groups,
   labels,
-  items,
   productListHref,
   productHref,
   type Group,
   type Product,
 } from "./catalog";
 import { useLanguage } from "./language";
+import EmptyProducts from "./empty-products";
 import ProductDetail from "./product-detail";
 import NoticeList from "./notice-list";
 const login = ["로그인", "Log in"] as const,
@@ -123,7 +123,7 @@ export default function Home({
   const [lang, setLang] = useLanguage();
   const [page, setPage] = useState(1);
   const catalogHeading = useRef<HTMLHeadingElement>(null);
-  const catalog = [...registeredProducts, ...items];
+  const catalog = registeredProducts;
   const products =
     category && category !== "all"
       ? catalog.filter((item) => item.group === category)
@@ -191,15 +191,21 @@ export default function Home({
     };
   }
   function cards(products: readonly Product[]) {
+    if (!products.length)
+      return (
+        <p className="py-8 text-center text-sm text-[var(--muted)]">
+          {t("등록된 상품이 없습니다.", "No products available.")}
+        </p>
+      );
     return (
       <div className="cards">
         {products.map((p) => (
           <Link className="card" key={productHref(p)} href={productHref(p)}>
             <span className="thumb">
               <Image
-                unoptimized={"id" in p && !!p.coverPath}
+                unoptimized={!!p.coverPath}
                 src={
-                  "id" in p && p.coverPath
+                  p.coverPath
                     ? mediaUrl(p.coverPath)
                     : "/photos/" + p.photo + ".jpg"
                 }
@@ -433,14 +439,20 @@ export default function Home({
                 </Link>
               ))}
             </div>
-            <p className="result-count">
-              {t("상품", "Products")} {products.length}
-            </p>
-            {cards(
-              products.slice(
-                (activePage - 1) * pageSize,
-                activePage * pageSize,
-              ),
+            {products.length ? (
+              <>
+                <p className="result-count">
+                  {t("상품", "Products")} {products.length}
+                </p>
+                {cards(
+                  products.slice(
+                    (activePage - 1) * pageSize,
+                    activePage * pageSize,
+                  ),
+                )}
+              </>
+            ) : (
+              <EmptyProducts kind="catalog" category={category} />
             )}
             {totalPages > 1 && (
               <div
@@ -531,7 +543,7 @@ export default function Home({
                     </Link>
                   </div>
                   {cards(
-                    items
+                    catalog
                       .filter((p) => g === "all" || p.group === g)
                       .slice(0, 5),
                   )}
