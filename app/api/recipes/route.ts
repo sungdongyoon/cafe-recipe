@@ -1,3 +1,4 @@
+import { recipeFilename } from "../../../lib/recipe-filename";
 import { createClient } from "@supabase/supabase-js";
 import { NextResponse, type NextRequest } from "next/server";
 import { requestAuth } from "../../../lib/auth/request";
@@ -30,26 +31,57 @@ export async function GET(req: NextRequest) {
   const ctx = await context(req);
   if (ctx instanceof Response) return ctx;
   const { db, buyer } = ctx;
-  const { data } = await db
+  const { data, error } = await db
     .from("recipe_orders")
-    .select("seller_products(recipe_path)")
+    .select("amount,seller_products(recipe_path,title,cover_path)")
     .eq("product_id", id)
     .eq("buyer_id", buyer)
     .not("paid_at", "is", null)
     .maybeSingle()
     .overrideTypes<
-      { seller_products: { recipe_path: string } },
+      {
+        amount: number;
+        seller_products: {
+          recipe_path: string;
+          title: string;
+          cover_path: string | null;
+        };
+      },
       { merge: false }
     >();
-  const path = data?.seller_products?.recipe_path;
-  if (!path) return fail(403);
+  if (error) return fail(503);
+  const product = data?.seller_products;
+  if (!data || !product?.recipe_path) return fail(403);
+  const download = params.has("download");
+  let seller = "판매자";
+  if (download || params.has("receipt")) {
+    const catalog = await db
+      .from("product_catalog")
+      .select("seller_name")
+      .eq("id", id)
+      .maybeSingle();
+    if (catalog.error) return fail(503);
+    seller = catalog.data?.seller_name || seller;
+    if (params.has("receipt"))
+      return Response.json(
+        {
+          id,
+          amount: data.amount,
+          title: product.title,
+          seller,
+          cover: product.cover_path,
+        },
+        { headers: { "Cache-Control": "private, no-store" } },
+      );
+  }
   const signed = await db.storage
     .from("recipe-pdfs")
-    .createSignedUrl(path, 120, {
-      download: params.has("download") ? "recipe.pdf" : false,
-    });
+    .createSignedUrl(product.recipe_path, 120);
   if (!signed.data) return fail(503);
-  return NextResponse.redirect(signed.data.signedUrl, {
+  const url = new URL(signed.data.signedUrl);
+  if (download)
+    url.searchParams.set("download", recipeFilename(product.title, seller));
+  return NextResponse.redirect(url, {
     headers: {
       "Cache-Control": "private, no-store",
       "Referrer-Policy": "no-referrer",
