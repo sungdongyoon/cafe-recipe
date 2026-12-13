@@ -17,6 +17,9 @@ importers:
       '@supabase/supabase-js':
         specifier: 2.120.0
         version: 2.120.0
+      '@tosspayments/tosspayments-sdk':
+        specifier: ^2.11.0
+        version: 2.11.0
       flag-icons:
         specifier: ^7.6.0
         version: 7.6.0
@@ -663,6 +666,9 @@ packages:
 
   '@tailwindcss/turbopack@4.3.3':
     resolution: {integrity: sha512-FgL4wRgItNdXcDjcgYUSd59gNsWqNVK4GotjZimZMmt7OOIkRNqH2QEUcRXLdBDXvwTsi5rkYxDxzfrFUkmObQ==}
+
+  '@tosspayments/tosspayments-sdk@2.11.0':
+    resolution: {integrity: sha512-9E258anzEy+aBH/8J+a5+xDv3BSFFBNMzI1NfLlF4m6OXbDTUioN8v61vfqScqwlMRB2iTL9zwZ0l8eP+D6zLA==}
 
   '@types/estree@1.0.11':
     resolution: {integrity: sha512-YBdNe5JcjYR0sPhJW1QIeRCmI11YhYvaRuGCs9+WCeTTb+Yhb2BE2XMe5/wAqF10FK5g3+q1PDhQABfT7aX0gg==}
@@ -2656,6 +2662,8 @@ snapshots:
       '@tailwindcss/node': 4.3.3
       '@tailwindcss/oxide': 4.3.3
       tailwindcss: 4.3.3
+
+  '@tosspayments/tosspayments-sdk@2.11.0': {}
 
   '@types/estree@1.0.11': {}
 

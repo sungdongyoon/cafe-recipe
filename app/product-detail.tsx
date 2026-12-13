@@ -1,4 +1,5 @@
 "use client";
+import RecipeActions from "./recipe-actions";
 import { subscribe, bookmarkPrefix } from "./bookmarks";
 import { FiUser } from "react-icons/fi";
 
@@ -102,7 +103,7 @@ export default function ProductDetail({
     },
     () => false,
   );
-  const [message, setMessage] = useState<"storage" | "purchase" | null>(null);
+  const [message, setMessage] = useState<"storage" | null>(null);
   const title = product.name[lang];
   const uploaded = "id" in product && product.coverPath;
   const photo = uploaded
@@ -212,13 +213,14 @@ export default function ProductDetail({
                   {saveLabel}
                 </Link>
               )}
-              {memberId ? (
-                <button
-                  className="detail-buy"
-                  onClick={() => setMessage("purchase")}
-                >
-                  {buyLabel}
-                </button>
+              {!("id" in product) ? (
+                <button disabled>{t("데모 상품", "Demo product")}</button>
+              ) : memberId ? (
+                <RecipeActions
+                  key={memberId + product.id}
+                  id={product.id}
+                  amount={product.price}
+                />
               ) : (
                 <Link className="detail-buy" href="/login">
                   {buyLabel}
@@ -226,17 +228,12 @@ export default function ProductDetail({
               )}
             </div>
             <p role="status">
-              {message === "purchase"
+              {message === "storage"
                 ? t(
-                    "결제 기능을 준비 중입니다.",
-                    "Checkout is not yet available.",
+                    "이 브라우저에서 보관함을 저장할 수 없습니다.",
+                    "Your browser could not save this item.",
                   )
-                : message === "storage"
-                  ? t(
-                      "이 브라우저에서 보관함을 저장할 수 없습니다.",
-                      "Your browser could not save this item.",
-                    )
-                  : ""}
+                : ""}
             </p>
             <small>
               {t(

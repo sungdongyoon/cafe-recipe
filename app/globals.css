@@ -1387,3 +1387,15 @@ dialog.seller-change-dialog {
     animation: logout-spin 1s linear infinite;
   }
 }
+.detail-actions {
+  flex-wrap: wrap;
+}
+.detail-actions > * {
+  flex-basis: 128px;
+}
+.detail-actions button:disabled {
+  background: oklch(96% 0 0);
+  color: oklch(44% 0 0);
+  border-color: var(--line);
+  cursor: not-allowed;
+}
