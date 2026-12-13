@@ -1,4 +1,6 @@
 "use client";
+import { subscribe, bookmarkPrefix } from "./bookmarks";
+import { FiUser } from "react-icons/fi";
 
 import { mediaUrl } from "./product-media";
 import Image from "next/image";
@@ -79,14 +81,6 @@ const tastingNotes = {
     ],
   ],
 };
-function subscribe(listener: () => void) {
-  window.addEventListener("storage", listener);
-  window.addEventListener("bookmark-change", listener);
-  return () => {
-    window.removeEventListener("storage", listener);
-    window.removeEventListener("bookmark-change", listener);
-  };
-}
 export default function ProductDetail({
   product,
   memberId,
@@ -96,7 +90,7 @@ export default function ProductDetail({
 }) {
   const [lang] = useLanguage();
   const t = (ko: string, en: string) => (lang ? en : ko);
-  const key = "bookmark:" + memberId + ":" + productHref(product);
+  const key = bookmarkPrefix(memberId) + productHref(product);
   const saved = useSyncExternalStore(
     subscribe,
     () => {
@@ -169,19 +163,22 @@ export default function ProductDetail({
               </p>
               <h1>{title}</h1>
               <div className="detail-seller">
-                <Image
-                  src={
-                    "/photos/" +
-                    ("id" in product
-                      ? product.photo
-                      : sellerPhotos[product.seller]) +
-                    ".jpg"
-                  }
-                  width={24}
-                  height={24}
-                  sizes="24px"
-                  alt=""
-                />
+                {"id" in product && !product.sellerAvatar ? (
+                  <FiUser size={24} aria-hidden="true" />
+                ) : (
+                  <Image
+                    src={
+                      "id" in product
+                        ? product.sellerAvatar!
+                        : "/photos/" + sellerPhotos[product.seller] + ".jpg"
+                    }
+                    unoptimized={"id" in product}
+                    width={24}
+                    height={24}
+                    sizes="24px"
+                    alt=""
+                  />
+                )}
                 <strong>{product.seller}</strong>
               </div>
             </div>

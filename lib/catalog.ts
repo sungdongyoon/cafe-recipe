@@ -8,6 +8,7 @@ type CatalogRow = {
   id: string;
   title: string;
   seller_name: string;
+  seller_avatar?: string | null;
   category: SellerProduct["group"];
   price: number;
   cover_path: string | null;
@@ -33,6 +34,7 @@ async function readCatalog(query: URLSearchParams): Promise<SellerProduct[]> {
     id: r.id,
     name: [r.title, r.title],
     seller: r.seller_name,
+    sellerAvatar: r.seller_avatar,
     group: r.category,
     photo: categoryPhoto[r.category],
     price: r.price,
@@ -66,7 +68,7 @@ export const getSellerProduct = cache(async (category: string, id: string) => {
     return null;
   const rows = await readCatalog(
     new URLSearchParams({
-      select: columns + ",description,hashtags,gallery_paths",
+      select: columns + ",description,hashtags,gallery_paths,seller_avatar",
       category: "eq." + category,
       id: "eq." + id,
       limit: "1",

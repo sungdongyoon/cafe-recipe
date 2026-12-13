@@ -227,6 +227,7 @@ export type SellerProduct = {
   photo: DemoProduct["photo"];
   name: Pair;
   seller: string;
+  sellerAvatar?: string | null;
   price: number;
   coverPath: string | null;
   hashtags: string[];
