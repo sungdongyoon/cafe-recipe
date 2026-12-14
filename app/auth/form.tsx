@@ -391,7 +391,12 @@ export default function AuthForm({
       </form>
       <div className="auth-links">
         {mode === "login" ? (
-          <Link href="/signup">{t("회원가입", "Create an account")}</Link>
+          <>
+            <span>{t("아직 회원이 아니신가요?", "New here?")}</span>
+            <Link className="signup-link" href="/signup">
+              {t("회원가입하기", "Create an account")}
+            </Link>
+          </>
         ) : (
           <Link href="/login">{t("로그인으로 이동", "Go to login")}</Link>
         )}

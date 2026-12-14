@@ -666,10 +666,20 @@ dialog::backdrop {
 .auth-links {
   margin-top: 20px;
   justify-content: center;
+  flex-wrap: wrap;
+  color: var(--muted);
+}
+.auth-links a {
+  color: var(--ink);
   text-decoration: underline;
   text-underline-offset: 4px;
 }
 
+.auth-links .signup-link {
+  padding-block: 8px;
+  font-weight: 700;
+  text-decoration: none;
+}
 .auth-email {
   display: grid;
   gap: 8px;
