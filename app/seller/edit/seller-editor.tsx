@@ -1,4 +1,5 @@
 "use client";
+import Select from "../../select";
 import Loading from "../../loading";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, type FormEvent } from "react";
@@ -250,7 +251,7 @@ export default function SellerEditor({ nickname }: { nickname: string }) {
                   <>
                     <label>
                       {t("정산 주체", "Payout recipient")}
-                      <select
+                      <Select
                         value={type}
                         onChange={(e) => setType(e.target.value)}
                       >
@@ -263,7 +264,7 @@ export default function SellerEditor({ nickname }: { nickname: string }) {
                         <option value="company">
                           {t("법인사업자", "Company")}
                         </option>
-                      </select>
+                      </Select>
                     </label>
                     {type !== "individual" && (
                       <>

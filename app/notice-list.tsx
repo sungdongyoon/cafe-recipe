@@ -1,4 +1,5 @@
 "use client";
+import Select from "./select";
 import { useState } from "react";
 import { FiChevronDown, FiSearch } from "react-icons/fi";
 import { LuPin } from "react-icons/lu";
@@ -96,22 +97,20 @@ export default function NoticeList({ full = false }: { full?: boolean }) {
                 setPage(1);
               }}
             >
-              <span className="notice-select">
-                <select
-                  aria-label={t("검색 범위", "Search scope")}
-                  value={scope}
-                  onChange={(e) => {
-                    setScope(e.target.value);
-                    setPage(1);
-                  }}
-                >
-                  <option value="title">{t("제목", "Title")}</option>
-                  <option value="all">
-                    {t("제목 + 내용", "Title and content")}
-                  </option>
-                </select>
-                <FiChevronDown size={16} aria-hidden="true" />
-              </span>
+              <Select
+                wrapperClassName="notice-select"
+                aria-label={t("검색 범위", "Search scope")}
+                value={scope}
+                onChange={(e) => {
+                  setScope(e.target.value);
+                  setPage(1);
+                }}
+              >
+                <option value="title">{t("제목", "Title")}</option>
+                <option value="all">
+                  {t("제목 + 내용", "Title and content")}
+                </option>
+              </Select>
               <div>
                 <input
                   type="search"
@@ -128,23 +127,21 @@ export default function NoticeList({ full = false }: { full?: boolean }) {
                 </button>
               </div>
             </form>
-            <span className="notice-select notice-page-size">
-              <select
-                aria-label={t("페이지당 공지사항 수", "Notices per page")}
-                value={pageSize}
-                onChange={(event) => {
-                  setPageSize(Number(event.target.value));
-                  setPage(1);
-                }}
-              >
-                {pageSizes.map((size) => (
-                  <option key={size} value={size}>
-                    {lang ? size + " per page" : size + "개씩 보기"}
-                  </option>
-                ))}
-              </select>
-              <FiChevronDown size={16} aria-hidden="true" />
-            </span>
+            <Select
+              wrapperClassName="notice-select notice-page-size"
+              aria-label={t("페이지당 공지사항 수", "Notices per page")}
+              value={pageSize}
+              onChange={(event) => {
+                setPageSize(Number(event.target.value));
+                setPage(1);
+              }}
+            >
+              {pageSizes.map((size) => (
+                <option key={size} value={size}>
+                  {lang ? size + " per page" : size + "개씩 보기"}
+                </option>
+              ))}
+            </Select>
           </div>
         </>
       )}

@@ -26,6 +26,8 @@ Use React Icons for UI icons. Prefer the Feather family (`react-icons/fi`) for c
 
 ## UI design rules
 
+- Use the shared Select from app/select.tsx for single-choice dropdowns. Keep its 16px chevron 12px from the trailing edge and reserve 40px of end padding for the label.
+
 - Define project colors in OKLCH. Use semantic tokens and check rendered text against its background for at least 4.5:1 contrast, including text over photography and interactive states.
 - Keep margins, padding and gaps on a 4px scale. Use a consistent typographic scale, deliberate weights and line heights. Use bounded CSS `clamp()` for fluid type instead of breakpoint-specific font sizes.
 - Animate only meaningful state changes, for 150–250ms. Use ease-out on entry and ease-in on exit. Respect reduced-motion preferences and avoid ornamental looping animations.

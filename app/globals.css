@@ -1078,11 +1078,13 @@ dialog.gallery-viewer {
   border-radius: 8px;
   background: var(--surface);
 }
-.notice-select {
+.select-field {
   position: relative;
   display: inline-flex;
+  min-width: 0;
+  max-width: 100%;
 }
-.notice-select > svg {
+.select-field > svg {
   position: absolute;
   inset-inline-end: 12px;
   top: 50%;
@@ -1090,8 +1092,7 @@ dialog.gallery-viewer {
   pointer-events: none;
 }
 .notice-select select {
-  appearance: none;
-  padding: 0 36px 0 12px;
+  padding-inline-start: 12px;
   font-size: 14px;
 }
 .notice-search > div {
@@ -1406,5 +1407,17 @@ dialog.seller-change-dialog {
   background: oklch(96% 0 0);
   color: oklch(44% 0 0);
   border-color: var(--line);
+  cursor: not-allowed;
+}
+
+.select-field > select {
+  appearance: none;
+  min-width: 0;
+  width: 100%;
+  padding-inline-end: 40px;
+  text-overflow: ellipsis;
+  cursor: pointer;
+}
+.select-field > select:disabled {
   cursor: not-allowed;
 }
