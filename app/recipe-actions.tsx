@@ -1,4 +1,5 @@
 "use client";
+import Select from "./select";
 import { useState, useEffect } from "react";
 import { FiDownload } from "react-icons/fi";
 import { useLanguage } from "./language";
@@ -11,6 +12,7 @@ export default function RecipeActions({
 }) {
   const [lang] = useLanguage();
   const t = (ko: string, en: string) => (lang ? en : ko);
+  const [fileNames, setFileNames] = useState<string[]>([]);
   const [state, setState] = useState<
     "loading" | "ready" | "busy" | "paid" | "unavailable" | "error"
   >("loading");
@@ -24,6 +26,7 @@ export default function RecipeActions({
     })
       .then(async (res) => {
         const result = res.ok ? await res.json() : null;
+        if (active && result?.paid) setFileNames(result.fileNames ?? []);
         if (active)
           setState(
             result
@@ -62,6 +65,7 @@ export default function RecipeActions({
       if (!res.ok) throw Error();
       const order = await res.json();
       if (order.paid) {
+        setFileNames(order.fileNames ?? []);
         setState("paid");
         return;
       }
@@ -91,7 +95,7 @@ export default function RecipeActions({
       setState("ready");
     }
   }
-  if (state === "paid") return <RecipeLinks id={id} />;
+  if (state === "paid") return <RecipeLinks id={id} fileNames={fileNames} />;
   return (
     <button className="detail-buy" disabled={state !== "ready"} onClick={buy}>
       {state === "ready"
@@ -107,13 +111,36 @@ export default function RecipeActions({
   );
 }
 
-export function RecipeLinks({ id }: { id: string }) {
+export function RecipeLinks({
+  id,
+  fileNames = [],
+}: {
+  id: string;
+  fileNames?: string[];
+}) {
   const [lang] = useLanguage();
   const t = (ko: string, en: string) => (lang ? en : ko);
   const endpoint = "/api/recipes";
-  const url = endpoint + "?id=" + id;
+  const [index, setIndex] = useState(0);
+  const selected = index < fileNames.length ? index : 0;
+  const url = endpoint + "?id=" + id + "&file=" + selected;
   return (
     <>
+      {fileNames.length > 1 && (
+        <Select
+          wrapperClassName="recipe-pdf-select"
+          aria-label={t("레시피 PDF 선택", "Select a recipe PDF")}
+          title={fileNames[selected]}
+          value={selected}
+          onChange={(e) => setIndex(Number(e.target.value))}
+        >
+          {fileNames.map((name, i) => (
+            <option key={i} value={i}>
+              {name}
+            </option>
+          ))}
+        </Select>
+      )}
       <a
         className="detail-buy"
         target="_blank"

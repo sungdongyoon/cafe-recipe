@@ -5,6 +5,16 @@ import { requestAuth } from "../../../lib/auth/request";
 import { authUrl, hasPasswordLogin, isMember } from "../../../lib/auth/config";
 
 const uuid = /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i;
+function pdfNames(product: {
+  title: string;
+  recipe_filename: string | null;
+  extra_pdfs: { name: string }[];
+}) {
+  return [
+    product.recipe_filename || product.title + ".pdf",
+    ...product.extra_pdfs.map((pdf) => pdf.name),
+  ];
+}
 function fail(status: number) {
   return Response.json({ error: true }, { status });
 }
@@ -33,7 +43,9 @@ export async function GET(req: NextRequest) {
   const { db, buyer } = ctx;
   const { data, error } = await db
     .from("recipe_orders")
-    .select("amount,seller_products(recipe_path,title,cover_path)")
+    .select(
+      "amount,seller_products(recipe_path,recipe_filename,extra_pdfs,title,cover_path,seller_id)",
+    )
     .eq("product_id", id)
     .eq("buyer_id", buyer)
     .not("paid_at", "is", null)
@@ -42,7 +54,10 @@ export async function GET(req: NextRequest) {
       {
         amount: number;
         seller_products: {
+          seller_id: string;
           recipe_path: string;
+          recipe_filename: string | null;
+          extra_pdfs: { path: string; name: string }[];
           title: string;
           cover_path: string | null;
         };
@@ -52,21 +67,29 @@ export async function GET(req: NextRequest) {
   if (error) return fail(503);
   const product = data?.seller_products;
   if (!data || !product?.recipe_path) return fail(403);
+  const paths = [
+    product.recipe_path,
+    ...product.extra_pdfs.map((pdf) => pdf.path),
+  ];
+  const index = Number(params.get("file") ?? 0);
+  if (!Number.isSafeInteger(index) || index < 0 || index >= paths.length)
+    return fail(400);
   const download = params.has("download");
   let seller = "판매자";
   if (download || params.has("receipt")) {
     const catalog = await db
-      .from("product_catalog")
-      .select("seller_name")
-      .eq("id", id)
+      .from("member_settings")
+      .select("nickname")
+      .eq("user_id", product.seller_id)
       .maybeSingle();
     if (catalog.error) return fail(503);
-    seller = catalog.data?.seller_name || seller;
+    seller = catalog.data?.nickname?.trim() || seller;
     if (params.has("receipt"))
       return Response.json(
         {
           id,
           amount: data.amount,
+          fileNames: pdfNames(product),
           title: product.title,
           seller,
           cover: product.cover_path,
@@ -76,11 +99,18 @@ export async function GET(req: NextRequest) {
   }
   const signed = await db.storage
     .from("recipe-pdfs")
-    .createSignedUrl(product.recipe_path, 120);
+    .createSignedUrl(paths[index], 120);
   if (!signed.data) return fail(503);
   const url = new URL(signed.data.signedUrl);
   if (download)
-    url.searchParams.set("download", recipeFilename(product.title, seller));
+    url.searchParams.set(
+      "download",
+      recipeFilename(
+        product.title,
+        seller,
+        paths.length > 1 ? index + 1 : undefined,
+      ),
+    );
   return NextResponse.redirect(url, {
     headers: {
       "Cache-Control": "private, no-store",
@@ -121,6 +151,15 @@ export async function POST(req: NextRequest) {
     if (!order || amount !== order.amount) return fail(400);
     if (order.paid_at)
       return Response.json({ paid: true, productId: order.product_id });
+    if (!order.payment_key) {
+      const current = await db
+        .from("product_catalog")
+        .select("price")
+        .eq("id", order.product_id)
+        .maybeSingle();
+      if (current.error) return fail(503);
+      if (current.data?.price !== amount) return fail(409);
+    }
     // Bind one authorization to the order before contacting Toss. Retries reuse the same key.
     const lock = await orders()
       .update({ payment_key: paymentKey })
@@ -196,7 +235,9 @@ export async function POST(req: NextRequest) {
   if (!uuid.test(id) || !["status", "order"].includes(action)) return fail(400);
   const { data: product } = await db
     .from("seller_products")
-    .select("title,price,seller_id,recipe_path")
+    .select(
+      "title,price,seller_id,recipe_path,recipe_filename,extra_pdfs,deleted_at",
+    )
     .eq("id", id)
     .single();
   if (!product?.recipe_path || product.seller_id === buyer) return fail(403);
@@ -206,10 +247,23 @@ export async function POST(req: NextRequest) {
     .eq("product_id", id)
     .maybeSingle();
   if (error) return fail(503);
-  if (previous?.paid_at) return Response.json({ paid: true });
+  const paid = () =>
+    Response.json({ paid: true, fileNames: pdfNames(product) });
+  if (previous?.paid_at) return paid();
   if (!secret || !process.env.NEXT_PUBLIC_TOSS_CLIENT_KEY) return fail(503);
-  if (previous?.payment_key)
-    return verify(previous.id, previous.payment_key, previous.amount, false);
+  if (previous?.payment_key) {
+    const result = await verify(
+      previous.id,
+      previous.payment_key,
+      previous.amount,
+      false,
+    );
+    if (!result.ok) return result;
+    const verified = await result.json();
+    if (verified.paid) return paid();
+    return Response.json(verified);
+  }
+  if (product.deleted_at) return fail(403);
   if (action === "status") return Response.json({ paid: false });
   const catalog = await db
     .from("product_catalog")
@@ -217,14 +271,26 @@ export async function POST(req: NextRequest) {
     .eq("id", id)
     .single();
   if (!catalog.data || input.amount !== product.price) return fail(409);
-  const order =
-    previous ??
-    (
+  let order = previous;
+  if (!previous) {
+    order = (
       await orders()
         .insert({ buyer_id: buyer, product_id: id, amount: product.price })
         .select("id,amount")
         .single()
     ).data;
+  } else if (previous.amount !== product.price) {
+    // Invalidate the previous checkout URL without modifying settled or in-flight payments.
+    order = (
+      await orders()
+        .update({ id: crypto.randomUUID(), amount: product.price })
+        .eq("id", previous.id)
+        .is("payment_key", null)
+        .is("paid_at", null)
+        .select("id,amount")
+        .single()
+    ).data;
+  }
   if (!order || order.amount !== product.price) return fail(409);
   return Response.json({
     orderId: order.id,

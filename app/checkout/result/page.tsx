@@ -11,6 +11,7 @@ import Loading from "../../loading";
 import styles from "./result.module.css";
 
 type Receipt = {
+  fileNames?: string[];
   id: string;
   title: string;
   seller: string;
@@ -140,7 +141,7 @@ export default function Result() {
                   : undefined
               }
             >
-              <RecipeLinks id={receipt.id} />
+              <RecipeLinks id={receipt.id} fileNames={receipt.fileNames} />
             </div>
           </>
         ) : state === "retry" ? (
