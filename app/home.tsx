@@ -29,8 +29,6 @@ import EmptyProducts from "./empty-products";
 import ProductDetail from "./product-detail";
 import type { Notice } from "../lib/notices";
 import NoticeList from "./notice-list";
-const login = ["로그인", "Log in"] as const,
-  signup = ["회원가입", "Sign up"] as const;
 const countries = [
   { language: 0, code: "kr", label: "KO" },
   { language: 1, code: "us", label: "EN" },
@@ -267,6 +265,7 @@ export default function Home({
             <div className="navdrop" {...dropdownEvents("recipe")}>
               <Link
                 href="/products"
+                aria-current={category ? "page" : undefined}
                 className="inline-flex"
                 onFocus={() => setMenu("recipe")}
                 onClick={() => {
@@ -341,11 +340,15 @@ export default function Home({
                 )}
               </div>
             ) : (
-              <div className="account">
-                <Link href="/login">{login[lang]}</Link>
-                <span>/</span>
-                <Link href="/signup">{signup[lang]}</Link>
-              </div>
+              <Link
+                href="/login"
+                onClick={() => {
+                  setMobile(false);
+                  setMenu("");
+                }}
+              >
+                {t("로그인", "Log in")}
+              </Link>
             )}
             <div
               className="navdrop language-menu"

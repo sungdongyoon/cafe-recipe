@@ -64,8 +64,7 @@ header.solid {
 }
 .bar,
 nav,
-.heading,
-.account {
+.heading {
   display: flex;
   align-items: center;
 }
@@ -103,24 +102,17 @@ nav a,
   padding-block: 12px;
 }
 .language-menu > button {
-  position: relative;
-  padding-inline: 16px 4px;
-  font-size: inherit;
-  font-weight: 500;
+  padding-inline: 4px;
+  font-size: 13px;
+  font-weight: 600;
   color: inherit;
 }
-.language-menu > button::before {
-  content: "";
-  position: absolute;
-  inset-inline-start: 0;
-  top: 50%;
-  height: 14px;
-  border-inline-start: 1px solid currentColor;
-  opacity: 0.35;
-  transform: translateY(-50%);
+.language-menu > button svg {
+  transition: transform 180ms ease-in;
 }
-.language-menu > button:is(:hover, :focus-visible, [aria-expanded="true"]) {
-  color: inherit;
+.language-menu > button[aria-expanded="true"] svg {
+  transform: rotate(180deg);
+  transition-timing-function: ease-out;
 }
 .language-menu > button .country-flag {
   width: 16px;
@@ -138,12 +130,6 @@ nav a,
 }
 .flag-us {
   background-image: url("flag-icons/flags/4x3/us.svg");
-}
-.account {
-  gap: 8px;
-}
-.account span {
-  opacity: 1;
 }
 .navdrop {
   position: relative;
@@ -367,7 +353,7 @@ h2 {
   font-size: 14px;
   line-height: 1.7;
 }
-header nav > a[aria-current="page"] {
+header nav a[aria-current="page"] {
   text-decoration: underline 3px var(--brand);
   text-underline-offset: 6px;
 }
@@ -449,18 +435,12 @@ dialog::backdrop {
     color: var(--ink);
     box-shadow: 0 8px 16px oklch(17.764% 0 0 / 0.067);
   }
-  .language-menu {
-    border-top: 1px solid var(--line);
-    padding-top: 8px;
-  }
   .language-menu > button {
     padding-inline-start: 0;
   }
-  .language-menu > button::before {
-    display: none;
-  }
   nav.open {
     display: grid;
+    gap: 16px;
     max-height: calc(100dvh - var(--header-height));
     overflow-y: auto;
   }
