@@ -1,3 +1,4 @@
+import NavigationProgress from "./navigation-progress";
 import ScrollTop from "./scroll-top";
 import { LanguageProvider } from "./language";
 import type { Metadata } from "next";
@@ -20,6 +21,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         <LanguageProvider>
           {children}
           <ScrollTop />
+          <NavigationProgress />
         </LanguageProvider>
       </body>
     </html>

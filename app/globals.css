@@ -1411,7 +1411,17 @@ dialog.seller-change-dialog {
   resize: vertical;
 }
 
+@keyframes show-page-loader {
+  from {
+    visibility: hidden;
+  }
+  to {
+    visibility: visible;
+  }
+}
 .page-loader {
+  animation: show-page-loader 0s 120ms backwards;
+  background: oklch(0% 0 0 / 16%);
   position: fixed;
   inset: 0;
   z-index: 6;
