@@ -46,8 +46,8 @@ export default function RecipeActions({
     if (
       !window.confirm(
         t(
-          amount.toLocaleString("ko-KR") + "원을 토스페이로 결제하시겠습니까?",
-          "Pay ₩" + amount.toLocaleString() + " using Toss Pay?",
+          amount.toLocaleString("ko-KR") + "원 결제를 진행하시겠습니까?",
+          "Pay ₩" + amount.toLocaleString() + "?",
         ),
       )
     )
@@ -78,7 +78,7 @@ export default function RecipeActions({
         orderName: order.orderName,
         successUrl: url,
         failUrl: url + "?failed=1",
-        card: { flowMode: "DIRECT", easyPay: "TOSSPAY" },
+        card: { flowMode: "DEFAULT" },
       });
     } catch (e) {
       if (!(e instanceof Error && "code" in e && e.code === "USER_CANCEL"))

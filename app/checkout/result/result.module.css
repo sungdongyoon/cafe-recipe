@@ -31,14 +31,6 @@
   color: var(--on-brand);
   border-radius: 50%;
 }
-.art > svg:first-child:not(:only-child) {
-  align-self: flex-end;
-  margin-bottom: 8px;
-}
-.art > svg:last-child:not(:only-child) {
-  align-self: flex-start;
-  margin-top: 4px;
-}
 .panel h1 {
   max-width: none;
   line-height: 1.35;

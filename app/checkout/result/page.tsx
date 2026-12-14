@@ -3,7 +3,7 @@ import { useEffect, useState, useRef } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { FiCheck, FiArrowRight, FiAlertCircle } from "react-icons/fi";
-import { LuSparkle } from "react-icons/lu";
+
 import { RecipeLinks } from "../../recipe-actions";
 import { mediaUrl } from "../../product-media";
 import { useLanguage } from "../../language";
@@ -82,13 +82,9 @@ export default function Result() {
       <section className={styles.panel} aria-labelledby="result-title">
         <div className={styles.art} aria-hidden="true">
           {receipt ? (
-            <>
-              <LuSparkle size={20} fill="currentColor" />
-              <span>
-                <FiCheck size={36} strokeWidth={3} />
-              </span>
-              <LuSparkle size={14} fill="currentColor" />
-            </>
+            <span>
+              <FiCheck size={36} strokeWidth={3} />
+            </span>
           ) : (
             <FiAlertCircle size={52} />
           )}
