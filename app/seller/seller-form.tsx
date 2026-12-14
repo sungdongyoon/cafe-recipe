@@ -103,9 +103,6 @@ export default function SellerForm() {
         .from("seller_applications")
         .insert({
           seller_type: type,
-          bank_name: settings.bank,
-          account_number: settings.account_number,
-          account_holder: settings.account_holder,
           company_name: type === "individual" ? null : field("company"),
           representative:
             type === "individual" ? null : field("representative"),

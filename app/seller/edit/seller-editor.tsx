@@ -6,12 +6,8 @@ import { useEffect, useRef, useState, type FormEvent } from "react";
 import { browserClient } from "../../../lib/auth/browser";
 import { useLanguage } from "../../language";
 
-type Kind = "business" | "payout";
 type Profile = {
   user_id: string;
-  account_last4: string;
-  bank_name: string;
-  account_holder: string;
   seller_type: string;
   company_name: string | null;
   representative: string | null;
@@ -26,11 +22,11 @@ export default function SellerEditor({ nickname }: { nickname: string }) {
   const [attempt, retry] = useState(0),
     [loadFailed, setLoadFailed] = useState(false);
   const dialog = useRef<HTMLDialogElement>(null);
-  const [editing, setEditing] = useState<Kind | null>(null);
-  function openEditor(kind: Kind) {
+  const [editing, setEditing] = useState(false);
+  function openEditor() {
     setFailed(false);
     setType(profile?.seller_type ?? "individual");
-    setEditing(kind);
+    setEditing(true);
   }
   useEffect(() => {
     if (editing && !dialog.current?.open) dialog.current?.showModal();
@@ -44,7 +40,7 @@ export default function SellerEditor({ nickname }: { nickname: string }) {
       const p = await db
         .from("seller_applications")
         .select(
-          "user_id,bank_name,account_last4,account_holder,seller_type,company_name,representative,business_number",
+          "user_id,seller_type,company_name,representative,business_number",
         )
         .eq("status", "approved")
         .maybeSingle();
@@ -70,17 +66,12 @@ export default function SellerEditor({ nickname }: { nickname: string }) {
     dialog.current?.close();
   }
 
-  async function save(e: FormEvent<HTMLFormElement>, kind: Kind) {
+  async function save(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     if (!profile || busy) return;
     if (
       !window.confirm(
-        kind === "payout"
-          ? t("정산 계좌를 변경하시겠습니까?", "Change your payout account?")
-          : t(
-              "사업자 정보를 변경하시겠습니까?",
-              "Change your business details?",
-            ),
+        t("사업자 정보를 변경하시겠습니까?", "Change your business details?"),
       )
     )
       return;
@@ -91,39 +82,22 @@ export default function SellerEditor({ nickname }: { nickname: string }) {
     setFailed(false);
     try {
       const db = browserClient();
-      if (kind === "payout") {
-        const { data, error } = await db
-          .from("seller_applications")
-          .update({
-            bank_name: v("bank"),
-            account_number: v("account"),
-            account_holder: v("holder"),
-          })
-          .eq("user_id", profile.user_id)
-          .select("bank_name,account_last4,account_holder")
-          .single();
-        if (error) throw error;
-        setProfile({ ...profile, ...data });
-      } else {
-        const fields = {
-          seller_type: type,
-          company_name: type === "individual" ? null : v("company"),
-          representative: type === "individual" ? null : v("rep"),
-          business_number: type === "individual" ? null : v("number"),
-        };
-        const { data, error } = await db
-          .from("seller_applications")
-          .update(fields)
-          .eq("user_id", profile.user_id)
-          .select("seller_type,company_name,representative,business_number")
-          .single();
-        if (error) throw error;
-        setProfile({ ...profile, ...data });
-      }
+      const fields = {
+        seller_type: type,
+        company_name: type === "individual" ? null : v("company"),
+        representative: type === "individual" ? null : v("rep"),
+        business_number: type === "individual" ? null : v("number"),
+      };
+      const { data, error } = await db
+        .from("seller_applications")
+        .update(fields)
+        .eq("user_id", profile.user_id)
+        .select("seller_type,company_name,representative,business_number")
+        .single();
+      if (error) throw error;
+      setProfile({ ...profile, ...data });
       window.alert(
-        kind === "payout"
-          ? t("정산 계좌를 변경했습니다.", "Payout account changed.")
-          : t("사업자 정보를 변경했습니다.", "Business details updated."),
+        t("사업자 정보를 변경했습니다.", "Business details updated."),
       );
       dialog.current?.close();
     } catch {
@@ -155,17 +129,6 @@ export default function SellerEditor({ nickname }: { nickname: string }) {
             </div>
           </div>
           <div className="seller-summary">
-            <h3>{t("정산 계좌", "Payout account")}</h3>
-            <div className="seller-value">
-              <span>
-                {profile.bank_name} · •••• {profile.account_last4}
-              </span>
-              <button onClick={() => openEditor("payout")}>
-                {t("계좌 변경", "Change account")}
-              </button>
-            </div>
-          </div>
-          <div className="seller-summary">
             <h3>{t("사업자 정보", "Business details")}</h3>
             <div className="seller-value">
               <span>
@@ -175,7 +138,7 @@ export default function SellerEditor({ nickname }: { nickname: string }) {
                     ? t("법인 사업자", "Company")
                     : t("개인사업자", "Sole proprietor")}
               </span>
-              <button onClick={() => openEditor("business")}>
+              <button onClick={openEditor}>
                 {t("사업자 정보 변경", "Change business details")}
               </button>
             </div>
@@ -201,106 +164,66 @@ export default function SellerEditor({ nickname }: { nickname: string }) {
               className="seller-change-dialog"
               ref={dialog}
               aria-labelledby="seller-change-title"
-              onClose={() => setEditing(null)}
+              onClose={() => setEditing(false)}
               onCancel={(event) => {
                 event.preventDefault();
                 cancelEdit();
               }}
             >
-              <form onSubmit={(e) => save(e, editing)}>
+              <form onSubmit={save}>
                 <h2 id="seller-change-title">
-                  {editing === "payout"
-                    ? t("정산 계좌 변경", "Change payout account")
-                    : t("사업자 정보 변경", "Change business details")}
+                  {t("사업자 정보 변경", "Change business details")}
                 </h2>
-                {editing === "payout" ? (
+                <label>
+                  {t("정산 주체", "Payout recipient")}
+                  <Select
+                    value={type}
+                    onChange={(e) => setType(e.target.value)}
+                  >
+                    <option value="individual">
+                      {t("개인", "Individual")}
+                    </option>
+                    <option value="sole_proprietor">
+                      {t("개인사업자", "Sole proprietor")}
+                    </option>
+                    <option value="company">
+                      {t("법인사업자", "Company")}
+                    </option>
+                  </Select>
+                </label>
+                {type !== "individual" && (
                   <>
                     <label>
-                      {t("새 은행명", "New bank")}
+                      {t("상호", "Business name")}
                       <input
-                        name="bank"
-                        defaultValue={profile.bank_name}
+                        name="company"
                         required
-                        maxLength={80}
-                        pattern=".*\S.*"
-                      />
-                    </label>
-                    <label>
-                      {t("새 계좌번호", "New account number")}
-                      <input
-                        name="account"
-                        inputMode="numeric"
-                        pattern="[0-9]+"
-                        maxLength={34}
-                        autoComplete="off"
-                        required
-                      />
-                    </label>
-                    <label>
-                      {t("새 예금주명", "New account holder")}
-                      <input
-                        name="holder"
-                        defaultValue={profile.account_holder}
-                        required
+                        defaultValue={profile.company_name ?? ""}
                         maxLength={100}
                         pattern=".*\S.*"
                       />
                     </label>
-                  </>
-                ) : (
-                  <>
                     <label>
-                      {t("정산 주체", "Payout recipient")}
-                      <Select
-                        value={type}
-                        onChange={(e) => setType(e.target.value)}
-                      >
-                        <option value="individual">
-                          {t("개인", "Individual")}
-                        </option>
-                        <option value="sole_proprietor">
-                          {t("개인사업자", "Sole proprietor")}
-                        </option>
-                        <option value="company">
-                          {t("법인사업자", "Company")}
-                        </option>
-                      </Select>
+                      {t("대표자명", "Representative")}
+                      <input
+                        name="rep"
+                        required
+                        defaultValue={profile.representative ?? ""}
+                        maxLength={100}
+                        pattern=".*\S.*"
+                      />
                     </label>
-                    {type !== "individual" && (
-                      <>
-                        <label>
-                          {t("상호", "Business name")}
-                          <input
-                            name="company"
-                            required
-                            defaultValue={profile.company_name ?? ""}
-                            maxLength={100}
-                            pattern=".*\S.*"
-                          />
-                        </label>
-                        <label>
-                          {t("대표자명", "Representative")}
-                          <input
-                            name="rep"
-                            required
-                            defaultValue={profile.representative ?? ""}
-                            maxLength={100}
-                            pattern=".*\S.*"
-                          />
-                        </label>
-                        <label>
-                          {t("사업자등록번호", "Business registration number")}
-                          <input
-                            name="number"
-                            required
-                            defaultValue={profile.business_number ?? ""}
-                            inputMode="numeric"
-                            maxLength={10}
-                            pattern="[0-9]{10}"
-                          />
-                        </label>
-                      </>
-                    )}
+                    <label>
+                      {t("사업자등록번호", "Business registration number")}
+                      <input
+                        name="number"
+                        required
+                        defaultValue={profile.business_number ?? ""}
+                        inputMode="numeric"
+                        maxLength={10}
+                        pattern="[0-9]{10}"
+                      />
+                    </label>
                   </>
                 )}
                 {failed && (
@@ -316,9 +239,7 @@ export default function SellerEditor({ nickname }: { nickname: string }) {
                     {t("취소", "Cancel")}
                   </button>
                   <button className="seller-submit" disabled={busy}>
-                    {editing === "payout"
-                      ? t("계좌 변경사항 저장", "Save payout account")
-                      : t("사업자 정보 저장", "Save business details")}
+                    {t("사업자 정보 저장", "Save business details")}
                   </button>
                 </div>
               </form>
