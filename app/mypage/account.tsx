@@ -121,7 +121,7 @@ function Panel({
   const [inbox, setInbox] = useState<string | null>(null);
   const [pendingEmail, setPendingEmail] = useState(initialPendingEmail);
   useEffect(() => {
-    if (section !== "info" || !pendingEmail) return;
+    if (section !== "info" || busy || !pendingEmail) return;
     let active = true,
       checking = false;
     async function refreshEmail() {
@@ -152,7 +152,7 @@ function Panel({
       window.removeEventListener("focus", refreshEmail);
       document.removeEventListener("visibilitychange", refreshEmail);
     };
-  }, [pendingEmail, section, id]);
+  }, [pendingEmail, section, id, busy]);
   const [draftPhoto, setDraftPhoto] = useState("");
   useEffect(
     () => () => {
@@ -177,6 +177,48 @@ function Panel({
       <input name={name} type={type} required defaultValue={value} {...attrs} />
     </label>
   );
+  async function cancelEmailChange() {
+    if (busy || !pendingEmail) return;
+    setBusy(true);
+    setMessage("");
+    try {
+      const db = browserClient();
+      const {
+        data: { user },
+        error,
+      } = await db.auth.getUser();
+      if (error || !user || user.id !== id) throw Error();
+      if (
+        user.email !== email ||
+        user.new_email !== pendingEmail ||
+        !user.email_change_sent_at
+      ) {
+        window.location.reload();
+        return;
+      }
+      const result = await db.rpc("cancel_email_change", {
+        expected_email: pendingEmail,
+        expected_sent_at: user.email_change_sent_at,
+      });
+      if (result.error) throw result.error;
+      if (!result.data) {
+        window.location.reload();
+        return;
+      }
+      setPendingEmail("");
+      setInbox(null);
+      if (edit === "email") setEdit("");
+    } catch {
+      window.alert(
+        t(
+          "이메일 변경 요청을 취소하지 못했습니다. 잠시 후 다시 시도해 주세요.",
+          "Could not cancel the email change. Please try again.",
+        ),
+      );
+    } finally {
+      setBusy(false);
+    }
+  }
   async function resendEmail() {
     if (
       busy ||
@@ -498,9 +540,18 @@ function Panel({
                       "If the link has expired, request a new email.",
                     )}
                   </p>
-                  <button type="button" disabled={busy} onClick={resendEmail}>
-                    {t("인증 메일 다시 보내기", "Resend verification email")}
-                  </button>
+                  <div className={styles.emailActions}>
+                    <button type="button" disabled={busy} onClick={resendEmail}>
+                      {t("인증 메일 다시 보내기", "Resend verification email")}
+                    </button>
+                    <button
+                      type="button"
+                      disabled={busy}
+                      onClick={cancelEmailChange}
+                    >
+                      {t("이메일 변경 취소", "Cancel email change")}
+                    </button>
+                  </div>
                 </div>
               )}
               {edit === key && (

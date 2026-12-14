@@ -213,8 +213,13 @@
   margin-top: 4px;
 }
 
-.emailPending button {
+.emailActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 16px;
   margin-top: 12px;
+}
+.emailActions button {
   text-decoration: underline;
   text-underline-offset: 4px;
   font-weight: 600;
