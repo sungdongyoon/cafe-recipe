@@ -4,13 +4,12 @@ import Image from "next/image";
 import Link from "next/link";
 import EmptyProducts from "../empty-products";
 import { FiChevronLeft, FiChevronRight } from "react-icons/fi";
-import { subscribe, bookmarkPrefix } from "../bookmarks";
+import { useBookmarks } from "../bookmarks";
 import Loading from "../loading";
-import { useState, useSyncExternalStore } from "react";
+import { useState } from "react";
 import {
   groups,
   labels,
-  productHref,
   productListHref,
   type Group,
   type Product,
@@ -27,37 +26,22 @@ export function Bookmarks({
   registered: Product[];
 }) {
   const [lang] = useLanguage();
-  const prefix = bookmarkPrefix(memberId);
-  const snapshot = useSyncExternalStore(
-    subscribe,
-    () => {
-      try {
-        return JSON.stringify(
-          Object.keys(localStorage)
-            .filter(
-              (key) => key.startsWith(prefix) && localStorage.getItem(key),
-            )
-            .map((key) => key.slice(prefix.length)),
-        );
-      } catch {
-        return "unavailable";
-      }
-    },
-    () => null,
-  );
-  if (snapshot === null) return <Loading />;
-  if (snapshot === "unavailable")
+  const saved = useBookmarks(memberId);
+  if (saved === undefined) return <Loading />;
+  if (saved === null)
     return (
       <p role="alert">
         {lang
-          ? "Allow browser storage to view saved items."
-          : "보관함을 보려면 브라우저 저장소 접근을 허용해 주세요."}
+          ? "Could not load your collection."
+          : "보관함을 불러오지 못했습니다."}{" "}
+        <button
+          onClick={() => window.dispatchEvent(new Event("bookmark-change"))}
+        >
+          {lang ? "Retry" : "다시 불러오기"}
+        </button>
       </p>
     );
-  const saved = new Set<string>(JSON.parse(snapshot));
-  const products = registered.filter((product) =>
-    saved.has(productHref(product)),
-  );
+  const products = registered.filter((product) => saved.has(product.id));
   return <ProductCollection products={products} bookmarks />;
 }
 

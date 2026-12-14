@@ -27,6 +27,7 @@ import {
 import { useLanguage } from "./language";
 import EmptyProducts from "./empty-products";
 import ProductDetail from "./product-detail";
+import type { Notice } from "../lib/notices";
 import NoticeList from "./notice-list";
 const login = ["로그인", "Log in"] as const,
   signup = ["회원가입", "Sign up"] as const;
@@ -57,6 +58,7 @@ export default function Home({
   category,
   product,
   noticesPage = false,
+  notices = [],
   children,
   registeredProducts = [],
   initialMemberId,
@@ -65,6 +67,7 @@ export default function Home({
   children?: ReactNode;
   registeredProducts?: Product[];
   noticesPage?: boolean;
+  notices?: Notice[];
   category?: Group;
   product?: Product;
 }) {
@@ -410,7 +413,7 @@ export default function Home({
         (noticesPage ? (
           <main className="catalog wrap notices-page">
             <h1>{t("공지사항", "Notices")}</h1>
-            <NoticeList full />
+            <NoticeList notices={notices} full />
           </main>
         ) : product ? (
           <ProductDetail
@@ -560,7 +563,7 @@ export default function Home({
                     <FiChevronRight size={16} aria-hidden="true" />
                   </Link>
                 </div>
-                <NoticeList />
+                <NoticeList notices={notices} />
               </section>
             </div>
           </main>

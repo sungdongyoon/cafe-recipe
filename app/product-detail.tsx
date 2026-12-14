@@ -1,15 +1,15 @@
 "use client";
 import RecipeActions from "./recipe-actions";
-import { subscribe, bookmarkPrefix } from "./bookmarks";
+import { useBookmarks, changeBookmark } from "./bookmarks";
 import { FiUser } from "react-icons/fi";
 
 import { mediaUrl } from "./product-media";
 import Image from "next/image";
 import ProductGallery from "./product-gallery";
 import Link from "next/link";
-import { useState, useSyncExternalStore } from "react";
+import { useState } from "react";
 import { FiBookmark, FiChevronRight } from "react-icons/fi";
-import { labels, productHref, productListHref, type Product } from "./catalog";
+import { labels, productListHref, type Product } from "./catalog";
 import { useLanguage } from "./language";
 
 export default function ProductDetail({
@@ -21,25 +21,17 @@ export default function ProductDetail({
 }) {
   const [lang] = useLanguage();
   const t = (ko: string, en: string) => (lang ? en : ko);
-  const key = bookmarkPrefix(memberId) + productHref(product);
-  const saved = useSyncExternalStore(
-    subscribe,
-    () => {
-      try {
-        return Boolean(memberId && localStorage.getItem(key));
-      } catch {
-        return false;
-      }
-    },
-    () => false,
-  );
+  const ids = useBookmarks(memberId);
+  const saved = ids?.has(product.id) ?? false;
+  const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<"storage" | null>(null);
   const title = product.name[lang];
   const uploaded = product.coverPath;
   const photo = uploaded
     ? mediaUrl(uploaded)
     : "/photos/detail/" + product.photo + ".jpg";
-  function toggleSave() {
+  async function toggleSave() {
+    if (!ids || busy) return;
     try {
       if (
         !window.confirm(
@@ -49,9 +41,8 @@ export default function ProductDetail({
         )
       )
         return;
-      if (saved) localStorage.removeItem(key);
-      else localStorage.setItem(key, "1");
-      window.dispatchEvent(new Event("bookmark-change"));
+      setBusy(true);
+      await changeBookmark(memberId, product.id, saved);
       window.alert(
         saved
           ? t("보관함에서 삭제했습니다.", "Removed from your collection.")
@@ -60,6 +51,8 @@ export default function ProductDetail({
       setMessage(null);
     } catch {
       setMessage("storage");
+    } finally {
+      setBusy(false);
     }
   }
   const saveLabel = saved
@@ -121,7 +114,11 @@ export default function ProductDetail({
             </strong>
             <div className="detail-actions">
               {memberId ? (
-                <button onClick={toggleSave} aria-pressed={saved}>
+                <button
+                  disabled={!ids || busy}
+                  onClick={toggleSave}
+                  aria-pressed={saved}
+                >
                   <FiBookmark fill={saved ? "currentColor" : "none"} />
                   {saveLabel}
                 </button>
@@ -144,12 +141,22 @@ export default function ProductDetail({
               )}
             </div>
             <p role="status">
-              {message === "storage"
-                ? t(
-                    "이 브라우저에서 보관함을 저장할 수 없습니다.",
-                    "Your browser could not save this item.",
-                  )
-                : ""}
+              {ids === null ? (
+                <button
+                  onClick={() =>
+                    window.dispatchEvent(new Event("bookmark-change"))
+                  }
+                >
+                  {t("보관함 다시 불러오기", "Reload saved items")}
+                </button>
+              ) : message === "storage" ? (
+                t(
+                  "보관함 변경사항을 저장하지 못했습니다.",
+                  "Could not update your collection.",
+                )
+              ) : (
+                ""
+              )}
             </p>
             <small>
               {t(

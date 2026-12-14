@@ -5,61 +5,15 @@ import { FiChevronDown, FiSearch } from "react-icons/fi";
 import { LuPin } from "react-icons/lu";
 import { useLanguage } from "./language";
 
-// Demo publication dates for the notice board.
-const notices = [
-  {
-    date: "2026-12-10",
-    pinned: true,
-    title: ["카페 레시피 오픈 안내", "Welcome to Café Recipe"],
-    body: [
-      "음료와 디저트 레시피를 한곳에서 만나보세요. 상품 목록에서 카테고리를 선택하면 원하는 상품을 둘러볼 수 있습니다.",
-      "Discover drinks and dessert recipes in one place. Choose a category in the catalog to explore its products.",
-    ],
-  },
-  {
-    date: "2026-12-10",
-    pinned: true,
-    title: ["판매자 등록 안내", "Seller registration guide"],
-    body: [
-      "로그인 후 판매 관리에서 판매자 등록을 선택하세요. 판매자 표시명과 정산 정보를 입력하면 등록 심사를 신청할 수 있습니다.",
-      "Sign in and open Sales management and select Seller registration. Enter your seller name and payout details to submit an application for review.",
-    ],
-  },
-  {
-    date: "2026-12-09",
-    title: ["상품 사진 및 영상 보기", "Viewing product photos and videos"],
-    body: [
-      "상품 상세 페이지에서 썸네일을 선택하면 사진을 확대하거나 영상을 재생할 수 있습니다.",
-      "Select a thumbnail on a product page to enlarge a photo or play a video.",
-    ],
-  },
-  {
-    date: "2026-12-09",
-    title: ["보관함 이용 안내", "Saving products to your collection"],
-    body: [
-      "로그인 후 상품 상세에서 보관함 저장을 선택하세요. 저장한 항목은 현재 브라우저에 보관됩니다.",
-      "Sign in and select Save to collection on a product page. Saved items are stored in your current browser.",
-    ],
-  },
-  {
-    date: "2026-12-08",
-    title: ["회원가입 이메일 인증 안내", "Verifying your email"],
-    body: [
-      "회원가입 화면에서 인증 메일을 요청한 뒤, 받은 메일의 링크를 열어 이메일 주소를 인증해 주세요.",
-      "Request a verification email from the sign-up page, then follow the link to verify your address.",
-    ],
-  },
-  {
-    date: "2026-12-08",
-    title: ["언어 설정 안내", "Choosing your display language"],
-    body: [
-      "상단 메뉴에서 언어를 선택하면 한국어 또는 영어로 페이지를 볼 수 있습니다.",
-      "Use the language menu in the header to view the page in Korean or English.",
-    ],
-  },
-];
+import type { Notice } from "../lib/notices";
 const pageSizes = [5, 10, 20, 30];
-export default function NoticeList({ full = false }: { full?: boolean }) {
+export default function NoticeList({
+  full = false,
+  notices,
+}: {
+  full?: boolean;
+  notices: Notice[];
+}) {
   const [lang] = useLanguage();
   const t = (ko: string, en: string) => (lang ? en : ko);
   const [scope, setScope] = useState("title");
@@ -147,7 +101,7 @@ export default function NoticeList({ full = false }: { full?: boolean }) {
       )}
       <div className="notice-list">
         {rows.map((n) => (
-          <details key={n.title[0]}>
+          <details key={n.id}>
             <summary className="items-center">
               {full && n.pinned && (
                 <>
@@ -168,7 +122,12 @@ export default function NoticeList({ full = false }: { full?: boolean }) {
             <p>{n.body[lang]}</p>
           </details>
         ))}
-        {full && !rows.length && (
+        {!notices.length && (
+          <p className="notice-empty">
+            {t("등록된 공지사항이 없습니다.", "No announcements yet.")}
+          </p>
+        )}
+        {full && notices.length > 0 && !rows.length && (
           <p role="status" className="notice-empty">
             {t("검색 결과가 없습니다.", "No notices found.")}{" "}
             <button

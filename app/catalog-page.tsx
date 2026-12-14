@@ -1,3 +1,4 @@
+import { listNotices } from "../lib/notices";
 import type { ReactNode } from "react";
 import { headers } from "next/headers";
 import { listSellerProducts } from "../lib/catalog";
@@ -11,13 +12,15 @@ export default async function CatalogPage(props: {
   product?: Product;
 }) {
   const memberId = (await headers()).get("x-cafe-member-id") ?? "";
-  const registeredProducts = props.category
-    ? await listSellerProducts(props.category)
-    : !props.children && !props.noticesPage && !props.product
-      ? await listSellerProducts("all")
-      : [];
+  const home =
+    !props.category && !props.children && !props.product && !props.noticesPage;
+  const [registeredProducts, notices] = await Promise.all([
+    home || props.category ? listSellerProducts(props.category ?? "all") : [],
+    home || props.noticesPage ? listNotices(!!props.noticesPage) : [],
+  ]);
   return (
     <Home
+      notices={notices}
       registeredProducts={registeredProducts}
       {...props}
       initialMemberId={memberId}
