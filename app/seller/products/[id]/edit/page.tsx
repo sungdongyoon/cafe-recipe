@@ -1,3 +1,4 @@
+import { visibleCategories } from "../../../../catalog";
 import { recipeFilename } from "../../../../../lib/recipe-filename";
 import { io } from "next/cache";
 import { cookies } from "next/headers";
@@ -27,6 +28,7 @@ export default async function EditProduct({
     .select(
       "id,title,category,price,description,hashtags,cover_path,gallery_paths,recipe_path,recipe_filename,extra_pdfs,revision",
     )
+    .in("category", visibleCategories)
     .eq("seller_id", user.id)
     .eq("id", id)
     .is("deleted_at", null)

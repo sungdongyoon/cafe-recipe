@@ -2,7 +2,11 @@ import "server-only";
 import { io } from "next/cache";
 import { cache } from "react";
 import { authUrl, publicKey } from "./auth/config";
-import type { Group, SellerProduct } from "../app/catalog";
+import {
+  visibleCategories,
+  type Group,
+  type SellerProduct,
+} from "../app/catalog";
 
 type CatalogRow = {
   id: string;
@@ -52,7 +56,17 @@ export async function listSellerProducts(group: Group) {
     order: "created_at.desc,id.desc",
     limit: String(limit),
   });
-  if (group !== "all") query.set("category", "eq." + group);
+  if (
+    group !== "all" &&
+    !visibleCategories.some((category) => category === group)
+  )
+    return [];
+  query.set(
+    "category",
+    group === "all"
+      ? "in.(" + visibleCategories.join(",") + ")"
+      : "eq." + group,
+  );
   while (true) {
     query.set("offset", String(result.length));
     const batch = await readCatalog(query);
@@ -62,7 +76,7 @@ export async function listSellerProducts(group: Group) {
 }
 export const getSellerProduct = cache(async (category: string, id: string) => {
   if (
-    !["drink", "dessert", "bean"].includes(category) ||
+    !visibleCategories.some((value) => value === category) ||
     !/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(id)
   )
     return null;

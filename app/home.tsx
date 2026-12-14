@@ -421,7 +421,7 @@ export default function Home({
         ) : category ? (
           <main className="catalog wrap">
             <h1 ref={catalogHeading} tabIndex={-1}>
-              {t("상품 목록", "Shop recipes & beans")}
+              {t("상품 목록", "Shop recipes")}
             </h1>
             <div
               className="category-links"
@@ -505,8 +505,8 @@ export default function Home({
                 <h1>{t("카페의 맛을 담은 레시피", "Recipes from the café")}</h1>
                 <p>
                   {t(
-                    "원두부터 음료와 디저트까지, 카페의 레시피를 한곳에서 만나보세요.",
-                    "Discover coffee beans, signature drinks and desserts in one place.",
+                    "카페의 음료와 디저트 레시피를 한곳에서 만나보세요.",
+                    "Discover signature drinks and desserts in one place.",
                   )}
                 </p>
                 <Link className="browse" href="/products">

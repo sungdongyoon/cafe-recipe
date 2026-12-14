@@ -1,3 +1,4 @@
+import { visibleCategories } from "../catalog";
 import { io } from "next/cache";
 import { cookies } from "next/headers";
 import { authUrl, publicKey } from "../../lib/auth/config";
@@ -51,6 +52,7 @@ export default async function Page({
       ? await db
           .from("seller_products")
           .select("id,title,category,cover_path,revision")
+          .in("category", visibleCategories)
           .is("deleted_at", null)
           .order("created_at", { ascending: false })
       : { data: [], error: null };
@@ -85,7 +87,9 @@ export default async function Page({
                 : row.category === "bean"
                   ? "beans"
                   : "cake",
-            delisted: row.delisted,
+            delisted:
+              row.delisted ||
+              !visibleCategories.some((category) => category === row.category),
           }))}
         />
       ) : tab === "bookmarks" ? (

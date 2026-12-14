@@ -12,8 +12,8 @@ const notices = [
     pinned: true,
     title: ["카페 레시피 오픈 안내", "Welcome to Café Recipe"],
     body: [
-      "원두와 음료, 디저트 레시피를 한곳에서 만나보세요. 상품 목록에서 카테고리를 선택하면 원하는 상품을 둘러볼 수 있습니다.",
-      "Discover coffee beans, drinks and dessert recipes in one place. Choose a category in the catalog to explore its products.",
+      "음료와 디저트 레시피를 한곳에서 만나보세요. 상품 목록에서 카테고리를 선택하면 원하는 상품을 둘러볼 수 있습니다.",
+      "Discover drinks and dessert recipes in one place. Choose a category in the catalog to explore its products.",
     ],
   },
   {

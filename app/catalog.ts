@@ -1,5 +1,6 @@
-export const groups = ["all", "drink", "bean", "dessert"] as const;
-export type Group = (typeof groups)[number];
+export const visibleCategories = ["drink", "dessert"] as const;
+export const groups = ["all", ...visibleCategories] as const;
+export type Group = (typeof groups)[number] | "bean";
 export type Pair = readonly [string, string];
 export const labels: Record<Group, Pair> = {
   all: ["최신 레시피", "Latest recipes"],

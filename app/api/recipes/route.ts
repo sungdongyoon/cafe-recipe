@@ -1,3 +1,4 @@
+import { visibleCategories } from "../../catalog";
 import { recipeFilename } from "../../../lib/recipe-filename";
 import { createClient } from "@supabase/supabase-js";
 import { NextResponse, type NextRequest } from "next/server";
@@ -155,6 +156,7 @@ export async function POST(req: NextRequest) {
       const current = await db
         .from("product_catalog")
         .select("price")
+        .in("category", visibleCategories)
         .eq("id", order.product_id)
         .maybeSingle();
       if (current.error) return fail(503);
@@ -268,6 +270,7 @@ export async function POST(req: NextRequest) {
   const catalog = await db
     .from("product_catalog")
     .select("id")
+    .in("category", visibleCategories)
     .eq("id", id)
     .single();
   if (!catalog.data || input.amount !== product.price) return fail(409);

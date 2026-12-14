@@ -8,7 +8,7 @@ import "pretendard/dist/web/variable/pretendardvariable-dynamic-subset.css";
 
 export const metadata: Metadata = {
   title: "Café Recipe | 카페 레시피",
-  description: "원두와 음료, 디저트 레시피를 만나는 카페 레시피 마켓",
+  description: "음료와 디저트 레시피를 만나는 카페 레시피 마켓",
 };
 
 const tokens = { "--radius": lightOriginTheme.radius[12] } as CSSProperties;
