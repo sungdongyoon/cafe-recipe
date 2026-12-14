@@ -1,13 +1,10 @@
 "use client";
 import { Suspense, type ReactNode } from "react";
-import { useLanguage } from "../language";
+import Loading from "../loading";
 function ProductListSkeleton() {
-  const [lang] = useLanguage();
   return (
-    <main className="catalog wrap" role="status">
-      <span className="sr-only">
-        {lang ? "Loading products" : "상품을 불러오는 중입니다"}
-      </span>
+    <main className="catalog wrap">
+      <Loading />
       <div aria-hidden="true">
         <span className="skeleton-block skeleton-title" />
         <span className="skeleton-block skeleton-filters" />
