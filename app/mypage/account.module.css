@@ -212,3 +212,10 @@
 .emailPending p {
   margin-top: 4px;
 }
+
+.emailPending button {
+  margin-top: 12px;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+  font-weight: 600;
+}

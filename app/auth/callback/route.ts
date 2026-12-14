@@ -6,7 +6,12 @@ export async function GET(request: NextRequest) {
   const { auth, finish } = requestAuth(request);
   if (code) {
     const { data, error } = await auth.exchangeCodeForSession(code);
-    if (!error && isMember(data.user)) return finish("/signup");
+    if (!error && isMember(data.user))
+      return finish(
+        request.nextUrl.searchParams.get("change") === "email"
+          ? "/mypage"
+          : "/signup",
+      );
   }
   return finish("/login?email=check");
 }

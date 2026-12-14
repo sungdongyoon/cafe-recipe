@@ -118,6 +118,7 @@ function Panel({
     [busy, setBusy] = useState(false),
     [message, setMessage] = useState("");
   const [email, setEmail] = useState(initialEmail);
+  const [inbox, setInbox] = useState<string | null>(null);
   const [pendingEmail, setPendingEmail] = useState(initialPendingEmail);
   useEffect(() => {
     if (section !== "info" || !pendingEmail) return;
@@ -129,6 +130,11 @@ function Panel({
       try {
         const { data, error } = await browserClient().auth.getUser();
         if (active && !error && data.user?.id === id && data.user.email) {
+          const progress = data.user.new_email
+            ? await browserClient().rpc("pending_inbox")
+            : null;
+          if (!active) return;
+          setInbox(progress?.data ?? null);
           setEmail(data.user.email);
           setPendingEmail(data.user.new_email || "");
         }
@@ -136,6 +142,7 @@ function Panel({
         checking = false;
       }
     }
+    void refreshEmail();
     window.addEventListener("focus", refreshEmail);
     document.addEventListener("visibilitychange", refreshEmail);
     const timer = window.setInterval(refreshEmail, 15000);
@@ -170,6 +177,70 @@ function Panel({
       <input name={name} type={type} required defaultValue={value} {...attrs} />
     </label>
   );
+  async function resendEmail() {
+    if (
+      busy ||
+      !pendingEmail ||
+      !window.confirm(
+        t(
+          "이메일 변경 인증 메일을 다시 보내시겠습니까?",
+          "Resend email change verification?",
+        ),
+      )
+    )
+      return;
+    setBusy(true);
+    setMessage("");
+    try {
+      const db = browserClient();
+      const { data, error } = await db.auth.getUser();
+      if (
+        error ||
+        data.user?.id !== id ||
+        data.user.new_email !== pendingEmail ||
+        data.user.email !== email
+      ) {
+        window.alert(
+          t(
+            "이메일 상태가 변경되었습니다. 새로고침 후 확인해 주세요.",
+            "Refresh to check the current email status.",
+          ),
+        );
+        return;
+      }
+      const result = await db.auth.resend({
+        type: "email_change",
+        email,
+        options: {
+          emailRedirectTo:
+            window.location.origin + "/auth/callback?change=email",
+        },
+      });
+      if (result.error) throw result.error;
+      const progress = await db.rpc("pending_inbox");
+      setInbox(progress.data);
+      window.alert(
+        t(
+          "인증 메일을 다시 요청했습니다. 각 받은편지함에서 가장 최근에 받은 인증 메일을 확인해 주세요.",
+          "Verification requested. Check your inboxes for the latest links.",
+        ),
+      );
+    } catch (error) {
+      window.alert(
+        error instanceof Error && "status" in error && error.status === 429
+          ? t(
+              "메일 발송 한도에 도달했습니다. 잠시 후 다시 시도해 주세요.",
+              "Email rate limit reached. Try again later.",
+            )
+          : t(
+              "인증 메일을 다시 보내지 못했습니다. 잠시 후 다시 시도해 주세요.",
+              "Could not resend verification. Try again later.",
+            ),
+      );
+    } finally {
+      setBusy(false);
+    }
+  }
   async function save(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     if (busy) return;
@@ -253,7 +324,21 @@ function Panel({
           )
         )
           return;
-        const { data, error } = await db.auth.updateUser({ email: v("email") });
+        if (v("email").toLowerCase() === email.toLowerCase())
+          throw Error(
+            t(
+              "현재 이메일과 다른 주소를 입력해 주세요.",
+              "Enter a different email address.",
+            ),
+          );
+        const { data, error } = await db.auth.updateUser(
+          { email: v("email") },
+          {
+            emailRedirectTo:
+              window.location.origin + "/auth/callback?change=email",
+          },
+        );
+        setInbox(null);
         if (error) throw error;
         setPendingEmail(data.user?.new_email || "");
         window.alert(
@@ -389,14 +474,33 @@ function Panel({
                 <div className={styles.emailPending} role="status">
                   <strong>{t("인증 대기 중", "Pending verification")}</strong>
                   <p>
-                    {t(
-                      "기존 이메일과 변경할 이메일로 받은 인증 링크를 각각 눌러 주세요.",
-                      "Open the confirmation link in both your current and new inboxes.",
-                    )}
+                    {inbox === "current"
+                      ? t(
+                          "새 이메일 인증이 끝났습니다. 기존 이메일로 받은 인증 링크를 눌러 주세요.",
+                          "New address verified. Confirm the link in your current inbox.",
+                        )
+                      : inbox === "new"
+                        ? t(
+                            "기존 이메일 인증이 끝났습니다. 새 이메일로 받은 인증 링크를 눌러 주세요.",
+                            "Current address verified. Confirm the link in your new inbox.",
+                          )
+                        : t(
+                            "기존 이메일과 변경할 이메일로 받은 인증 링크를 각각 눌러 주세요.",
+                            "Open the confirmation link in both your current and new inboxes.",
+                          )}
                   </p>
                   <p>
                     {t("변경할 이메일", "New email")} · {pendingEmail}
                   </p>
+                  <p>
+                    {t(
+                      "링크가 만료됐다면 인증 메일을 다시 요청해 주세요.",
+                      "If the link has expired, request a new email.",
+                    )}
+                  </p>
+                  <button type="button" disabled={busy} onClick={resendEmail}>
+                    {t("인증 메일 다시 보내기", "Resend verification email")}
+                  </button>
                 </div>
               )}
               {edit === key && (
