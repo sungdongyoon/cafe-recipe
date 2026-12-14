@@ -380,23 +380,7 @@ export default function Home({
                           .closest(".navdrop")
                           ?.querySelector("button")
                           ?.focus();
-                        if (country.language !== lang) {
-                          if (
-                            !window.confirm(
-                              t(
-                                "사용 언어를 변경하시겠습니까?",
-                                "Change the display language?",
-                              ),
-                            )
-                          )
-                            return;
-                          setLang(country.language);
-                          window.alert(
-                            country.language
-                              ? "Display language changed to English."
-                              : "사용 언어를 한국어로 변경했습니다.",
-                          );
-                        }
+                        setLang(country.language);
                         setMenu("");
                       }}
                     >
