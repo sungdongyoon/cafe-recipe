@@ -11,6 +11,7 @@ import {
   groups,
   labels,
   productHref,
+  productListHref,
   type Group,
   type Product,
 } from "../catalog";
@@ -64,7 +65,10 @@ export default function ProductCollection({
   products,
   bookmarks = false,
 }: {
-  products: readonly Product[];
+  products: readonly (Pick<
+    Product,
+    "id" | "name" | "group" | "coverPath" | "photo"
+  > & { delisted?: boolean })[];
   bookmarks?: boolean;
 }) {
   const [lang] = useLanguage();
@@ -112,7 +116,9 @@ export default function ProductCollection({
       {visible.length ? (
         <ul className="sales-products">
           {visible.slice(start, start + pageSize).map((product) => {
-            const href = productHref(product);
+            const href = product.delisted
+              ? "/checkout/result?product=" + product.id
+              : productListHref(product.group) + "/" + product.id;
             const cover = product.coverPath;
             return (
               <li key={href}>

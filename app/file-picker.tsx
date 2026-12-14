@@ -4,6 +4,37 @@ import { FiUpload, FiX, FiFileText } from "react-icons/fi";
 import { useLanguage } from "./language";
 import styles from "./file-picker.module.css";
 
+export function PdfRow({
+  name,
+  onRemove,
+}: {
+  name: string;
+  onRemove: () => void;
+}) {
+  const [lang] = useLanguage();
+  return (
+    <div className="product-pdf-file">
+      <FiFileText size={16} aria-hidden="true" />
+      <span>{name}</span>
+      <button
+        type="button"
+        aria-label={(lang ? "Remove PDF" : "PDF 제외") + " · " + name}
+        onClick={() => {
+          if (
+            window.confirm(
+              lang
+                ? "Remove this PDF from the list?"
+                : "첨부 목록에서 이 PDF를 제외하시겠습니까?",
+            )
+          )
+            onRemove();
+        }}
+      >
+        <FiX size={16} aria-hidden="true" />
+      </button>
+    </div>
+  );
+}
 function Thumbnail({ file }: { file: File }) {
   const photo = useRef<HTMLSpanElement>(null),
     video = useRef<HTMLVideoElement>(null);
@@ -28,6 +59,7 @@ function Thumbnail({ file }: { file: File }) {
   );
 }
 type Props = {
+  children?: React.ReactNode;
   profile?: boolean;
   disabled?: boolean;
   name?: string;
@@ -38,6 +70,7 @@ type Props = {
   onFilesChange?: (files: File[]) => void;
 };
 export default function FilePicker({
+  children,
   name,
   accept,
   label,
@@ -91,20 +124,25 @@ export default function FilePicker({
           }}
         />
       </span>
-      {!profile && files.length > 0 && (
+      {children}
+      {pdf &&
+        files.map((file, index) => (
+          <PdfRow
+            key={index}
+            name={file.name}
+            onRemove={() => {
+              if (input.current) input.current.value = "";
+              update(files.filter((_, i) => i !== index));
+            }}
+          />
+        ))}
+      {!pdf && !profile && files.length > 0 && (
         <ul className={styles.list}>
           {files.map((file, index) => (
             <li key={index}>
-              {pdf ? (
-                <FiFileText aria-hidden="true" />
-              ) : (
-                <Thumbnail file={file} />
-              )}
-              <span>
-                {file.name}
-                {pdf && " · " + (file.size / 1048576).toFixed(2) + " MB"}
-              </span>
-              {(multiple || pdf) && (
+              <Thumbnail file={file} />
+              <span>{file.name}</span>
+              {multiple && (
                 <button
                   type="button"
                   aria-label={
@@ -121,7 +159,7 @@ export default function FilePicker({
                       )
                     )
                       return;
-                    if (pdf && input.current) input.current.value = "";
+
                     update(files.filter((_, i) => i !== index));
                     window.alert(
                       lang

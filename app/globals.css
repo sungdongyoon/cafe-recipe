@@ -1301,21 +1301,27 @@ dialog.gallery-viewer {
   gap: 32px 24px;
 }
 .sales-product-title {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 8px;
   margin-top: 8px;
   font-size: 15px;
   font-weight: 600;
 }
-.sales-product-title a {
-  overflow-wrap: anywhere;
+.sales-product-title > a {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
 }
 .seller-page .product-registration-fields {
-  gap: 32px;
+  gap: 48px;
+  padding-bottom: 52px;
 }
-.sales-product-title button {
+.sales-product-controls {
+  display: flex;
+  gap: 8px;
+}
+.sales-product-controls > * {
   display: grid;
   place-items: center;
   flex: none;
@@ -1325,7 +1331,14 @@ dialog.gallery-viewer {
   border-radius: 8px;
   background: var(--paper);
   color: var(--muted);
-  cursor: default;
+  white-space: nowrap;
+}
+.sales-product-controls button {
+  color: oklch(48% 0.17 25);
+  background: oklch(97% 0.015 25);
+}
+.sales-product-controls > *:hover {
+  text-decoration: none;
 }
 .dashboard-editor {
   scroll-margin-top: calc(var(--header-height) + 16px);
@@ -1449,4 +1462,71 @@ dialog.seller-change-dialog {
 }
 .select-field > select:disabled {
   cursor: not-allowed;
+}
+.product-media-remove {
+  position: absolute;
+  inset: 8px 8px auto auto;
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: oklch(20% 0.008 270 / 72%);
+  color: var(--surface);
+  backdrop-filter: blur(4px);
+  transition: background-color 160ms ease-in;
+}
+.product-media-remove:hover,
+.product-media-remove:focus-visible {
+  background: oklch(20% 0.008 270 / 92%);
+  transition-timing-function: ease-out;
+}
+.product-pdf-file {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: fit-content;
+  max-width: 100%;
+  font-size: 13px;
+  padding: 4px 4px 4px 12px;
+  border-radius: 8px;
+  background: var(--paper);
+}
+.product-pdf-file span {
+  overflow-wrap: anywhere;
+}
+.product-pdf-file svg,
+.product-pdf-file button {
+  flex: none;
+}
+.product-pdf-file button {
+  padding: 8px;
+  border-radius: 50%;
+  color: var(--muted);
+}
+.product-pdf-file button:hover {
+  background: var(--line);
+}
+.product-edit-actions {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
+  gap: 12px;
+}
+.product-edit-actions button {
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.detail-actions .recipe-pdf-select {
+  flex-basis: 100%;
+  width: 100%;
+  border: none;
+}
+.recipe-pdf-select > select {
+  min-height: 48px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding-inline-start: 12px;
+  background: var(--surface);
+  color: var(--ink);
 }

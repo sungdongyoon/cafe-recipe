@@ -50,24 +50,19 @@ export default async function Page({
     tab === "sales" && seller?.status === "approved"
       ? await db
           .from("seller_products")
-          .select("id,title,category,cover_path")
+          .select("id,title,category,cover_path,revision")
+          .is("deleted_at", null)
           .order("created_at", { ascending: false })
       : { data: [], error: null };
   if (products.error) throw new Error("Could not load seller products");
   const purchases =
     tab === "purchases"
       ? await db
-          .from("recipe_orders")
-          .select("product_id")
-          .eq("buyer_id", user.id)
+          .from("purchased_products")
+          .select("id,title,category,cover_path,delisted")
           .order("paid_at", { ascending: false })
       : null;
   if (purchases?.error) throw Error("Could not load purchases");
-  const byId = new Map(
-    purchases?.data.length
-      ? (await listSellerProducts("all")).map((p) => [p.id, p])
-      : [],
-  );
   return (
     <Account
       tab={tab}
@@ -79,9 +74,19 @@ export default async function Page({
     >
       {purchases ? (
         <ProductCollection
-          products={purchases.data.flatMap(
-            (row) => byId.get(row.product_id) ?? [],
-          )}
+          products={purchases.data.map((row) => ({
+            id: row.id,
+            name: [row.title, row.title] as const,
+            group: row.category,
+            coverPath: row.cover_path,
+            photo:
+              row.category === "drink"
+                ? "latte"
+                : row.category === "bean"
+                  ? "beans"
+                  : "cake",
+            delisted: row.delisted,
+          }))}
         />
       ) : tab === "bookmarks" ? (
         <Bookmarks
