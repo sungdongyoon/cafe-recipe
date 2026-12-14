@@ -1,4 +1,6 @@
 "use client";
+import { FiInfo, FiArrowRight } from "react-icons/fi";
+import Select from "../select";
 import Loading from "../loading";
 import Link from "next/link";
 import { useEffect, useState, type FormEvent } from "react";
@@ -74,12 +76,15 @@ export default function SellerForm() {
     };
   }, [attempt]);
   const settings = member?.settings;
-  const ready = Boolean(
-    settings?.nickname &&
-    settings.bank &&
-    settings.account_number &&
-    settings.account_holder,
+  const hasAccount = Boolean(
+    settings?.bank && settings.account_number && settings.account_holder,
   );
+  const ready = Boolean(settings?.nickname && hasAccount);
+  const missing = settings?.nickname
+    ? t("계좌 정보를", "your bank account")
+    : hasAccount
+      ? t("닉네임을", "your nickname")
+      : t("닉네임과 계좌 정보를", "your nickname and bank account");
   async function submit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     if (busy || !ready || !settings) return;
@@ -179,13 +184,13 @@ export default function SellerForm() {
             <h2>{t("정산 정보", "Payout details")}</h2>
             <label>
               {t("정산 주체", "Payout recipient")}
-              <select value={type} onChange={(e) => setType(e.target.value)}>
+              <Select value={type} onChange={(e) => setType(e.target.value)}>
                 <option value="individual">{t("개인", "Individual")}</option>
                 <option value="sole_proprietor">
                   {t("개인사업자", "Sole proprietor")}
                 </option>
                 <option value="company">{t("법인사업자", "Company")}</option>
-              </select>
+              </Select>
             </label>
             {type !== "individual" && (
               <>
@@ -243,15 +248,23 @@ export default function SellerForm() {
             </label>
           </section>
           {!ready && (
-            <p>
-              {t(
-                "신청하려면 내 정보에 닉네임과 계좌 정보를 등록해 주세요.",
-                "Add your nickname and bank account in My information before applying.",
-              )}{" "}
-              <Link className="underline" href="/mypage">
-                {t("내 정보로 이동", "Open my information")}
-              </Link>
-            </p>
+            <aside className="seller-requirements">
+              <FiInfo size={18} aria-hidden="true" />
+              <div>
+                <p>
+                  {t(
+                    "판매자 등록을 신청하려면 먼저 " +
+                      missing +
+                      " 등록해 주세요.",
+                    "Before applying, add " + missing + ".",
+                  )}
+                </p>
+                <Link href="/mypage">
+                  {t("내 정보로 이동", "Open my information")}{" "}
+                  <FiArrowRight size={16} aria-hidden="true" />
+                </Link>
+              </div>
+            </aside>
           )}
           {failed && (
             <p role="alert">

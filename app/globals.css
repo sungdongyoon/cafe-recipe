@@ -1227,6 +1227,35 @@ dialog.gallery-viewer {
 .seller-consent input {
   accent-color: var(--on-brand);
 }
+.seller-requirements {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 20px;
+  margin-bottom: 40px;
+  border-radius: 12px;
+  background: oklch(97.5% 0.04 119);
+  color: var(--on-brand);
+  font-size: 14px;
+  line-height: 1.6;
+}
+.seller-requirements > svg {
+  flex: none;
+  margin-top: 4px;
+  color: oklch(44% 0.1 123);
+}
+.seller-requirements a {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-top: 8px;
+  font-weight: 600;
+  color: oklch(40% 0.09 123);
+}
+.seller-requirements a:hover {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
 .seller-submit {
   background: var(--brand);
   color: var(--on-brand);
