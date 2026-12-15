@@ -1,3 +1,4 @@
+begin;
 -- Keep the member's account on conflict. Fill only completely missing accounts.
 lock table public.seller_applications, public.member_settings in share row exclusive mode;
 insert into public.member_settings(user_id,bank,account_number,account_holder)
@@ -14,3 +15,4 @@ end $$;
 alter table public.seller_applications
   drop column account_last4, drop column account_number,
   drop column account_holder, drop column bank_name;
+commit;
