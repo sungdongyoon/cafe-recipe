@@ -13,7 +13,7 @@ import {
   FiUser,
 } from "react-icons/fi";
 import Link from "next/link";
-import { browserAuth } from "../lib/auth/browser";
+import { browserClient, browserAuth } from "../lib/auth/browser";
 import { hasPasswordLogin, isMember } from "../lib/auth/config";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 
@@ -71,6 +71,22 @@ export default function Home({
   product?: Product;
 }) {
   const [memberId, setMemberId] = useState(initialMemberId);
+  const [adminId, setAdminId] = useState("");
+  useEffect(() => {
+    if (!memberId) return;
+    let active = true;
+    void browserClient()
+      .from("admin_users")
+      .select("role")
+      .eq("user_id", memberId)
+      .maybeSingle()
+      .then(({ data }) => {
+        if (active) setAdminId(data?.role === "super_admin" ? memberId : "");
+      });
+    return () => {
+      active = false;
+    };
+  }, [memberId]);
   const logoutDialog = useRef<HTMLDialogElement>(null);
   const [logoutError, setLogoutError] = useState(false);
 
@@ -334,6 +350,18 @@ export default function Home({
                     >
                       {t("마이페이지", "My page")}
                     </Link>
+                    {adminId === memberId && (
+                      <Link
+                        href="/admin"
+                        prefetch={false}
+                        onClick={() => {
+                          setMenu("");
+                          setMobile(false);
+                        }}
+                      >
+                        {t("관리자 페이지", "Admin")}
+                      </Link>
+                    )}
                     <button onClick={() => void logout()}>
                       {t("로그아웃", "Log out")}
                     </button>

@@ -29,6 +29,17 @@ export async function proxy(request: NextRequest) {
   const { data } = await auth.getClaims();
   if (!hasPasswordLogin(data?.claims.amr)) return finish("/signup");
   if (
+    request.nextUrl.pathname === "/admin" ||
+    request.nextUrl.pathname.startsWith("/admin/")
+  ) {
+    const { data: admin } = await client
+      .from("admin_users")
+      .select("role")
+      .eq("user_id", user.id)
+      .maybeSingle();
+    if (admin?.role !== "super_admin") return finish("/mypage");
+  }
+  if (
     (request.nextUrl.pathname === "/seller/edit" ||
       request.nextUrl.pathname.startsWith("/seller/products/")) &&
     user
@@ -52,6 +63,7 @@ export const config = {
     "/products/:path*",
     "/seller/:path*",
     "/mypage/:path*",
+    "/admin/:path*",
     "/checkout/:path*",
   ],
 };
