@@ -158,6 +158,14 @@ export default function ProductDetail({
                 ""
               )}
             </p>
+            <p className="policy-more">
+              <Link href="/policies#rights">
+                {t(
+                  "개인 및 직접 운영하는 매장에서 사용 가능 · 이용 범위 보기",
+                  "Personal and own-café use · View license",
+                )}
+              </Link>
+            </p>
             <small>
               {t(
                 "구매 후 취소 및 환불은 불가능합니다.",

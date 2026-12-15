@@ -59,8 +59,10 @@ export async function completeSignup(
   phone: string,
   name: string,
   password: string,
+  agreed: boolean,
 ) {
   if (
+    agreed !== true ||
     [email, phone, name, password].some((value) => typeof value !== "string") ||
     !passwordPattern.test(password) ||
     !name.trim() ||
@@ -82,6 +84,11 @@ export async function completeSignup(
   const { error } = await auth.updateUser({
     password,
     data: {
+      signup_agreement: {
+        terms: "v1",
+        collection: "v1",
+        accepted_at: new Date().toISOString(),
+      },
       full_name: name.trim(),
       contact_phone: normalizedPhone(phone),
     },

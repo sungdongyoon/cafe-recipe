@@ -9,6 +9,7 @@ export async function proxy(request: NextRequest) {
       request.nextUrl.searchParams.has("preview") &&
       !request.nextUrl.searchParams.has("paymentKey")) ||
     request.nextUrl.pathname === "/" ||
+    request.nextUrl.pathname === "/policies" ||
     request.nextUrl.pathname === "/notices" ||
     request.nextUrl.pathname.startsWith("/products")
   ) {
@@ -46,6 +47,7 @@ export async function proxy(request: NextRequest) {
 export const config = {
   matcher: [
     "/",
+    "/policies",
     "/notices",
     "/products/:path*",
     "/seller/:path*",

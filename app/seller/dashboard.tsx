@@ -1,4 +1,5 @@
 "use client";
+import { FeeSummary } from "../policies/shared";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { browserClient } from "../../lib/auth/browser";
@@ -98,6 +99,15 @@ export default function Dashboard({
               ? t("신청 상태 확인", "View application status")
               : t("판매자 등록", "Register as a seller")}
             <FiChevronRight aria-hidden="true" />
+          </Link>
+        </section>
+      )}
+      {approved && (
+        <section>
+          <h2>{t("판매 수수료 및 정산", "Fees and payouts")}</h2>
+          <FeeSummary />
+          <Link className="policy-more" href="/policies#fees">
+            {t("정산 정책 보기", "View payout policy")}
           </Link>
         </section>
       )}

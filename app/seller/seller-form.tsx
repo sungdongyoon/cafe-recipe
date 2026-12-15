@@ -1,4 +1,5 @@
 "use client";
+import { Agreements, FeeSummary } from "../policies/shared";
 import { FiInfo, FiArrowRight } from "react-icons/fi";
 import Select from "../select";
 import Loading from "../loading";
@@ -26,6 +27,7 @@ const statuses = {
 };
 
 export default function SellerForm() {
+  const [agreed, setAgreed] = useState(false);
   const [lang] = useLanguage();
   const t = (ko: string, en: string) => (lang ? en : ko);
   const [member, setMember] = useState<Member | null>(null);
@@ -87,7 +89,7 @@ export default function SellerForm() {
       : t("닉네임과 계좌 정보를", "your nickname and bank account");
   async function submit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
-    if (busy || !ready || !settings) return;
+    if (busy || !ready || !settings || !agreed) return;
     if (
       !window.confirm(
         t("판매자 등록을 신청하시겠습니까?", "Submit your seller application?"),
@@ -107,7 +109,7 @@ export default function SellerForm() {
           representative:
             type === "individual" ? null : field("representative"),
           business_number: type === "individual" ? null : field("registration"),
-          terms_version: field("terms"),
+          terms_version: "application-v1",
         });
       if (error?.code === "23505") {
         setMember(null);
@@ -225,24 +227,14 @@ export default function SellerForm() {
           </section>
           <section>
             <h2>{t("판매 조건", "Seller conditions")}</h2>
+            <FeeSummary />
             <p>
               {t(
-                "신청 정보는 판매자 심사와 정산 준비에 사용합니다. 판매 수수료와 정산 주기는 확정 후 판매 시작 전에 안내합니다.",
-                "Application details are used for seller review and payout setup. Fees and the payout schedule will be provided before sales begin.",
+                "결제 대행 수수료와 부가가치세를 포함합니다. 최소 정산액 미만은 다음 달로 이월됩니다.",
+                "Includes payment processing and VAT. Smaller balances roll over to the next month.",
               )}
             </p>
-            <label className="seller-consent">
-              <input
-                name="terms"
-                value="application-v1"
-                type="checkbox"
-                required
-              />
-              {t(
-                "위 신청 조건을 확인하고 판매자 등록을 신청합니다.",
-                "I have reviewed these conditions and agree to apply.",
-              )}
-            </label>
+            <Agreements group="seller" disabled={busy} onChange={setAgreed} />
           </section>
           {!ready && (
             <aside className="seller-requirements">
@@ -271,7 +263,10 @@ export default function SellerForm() {
               )}
             </p>
           )}
-          <button className="seller-submit" disabled={busy || !ready}>
+          <button
+            className="seller-submit"
+            disabled={busy || !ready || !agreed}
+          >
             {busy
               ? t("신청 중…", "Submitting…")
               : t("판매자 등록 신청", "Submit seller application")}

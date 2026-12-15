@@ -1,4 +1,5 @@
 "use client";
+import { Agreements } from "../policies/shared";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, type FormEvent } from "react";
@@ -35,6 +36,7 @@ export default function AuthForm({
     "Use 8–20 characters including a letter, a number and a special character",
   );
   const emailInput = useRef<HTMLInputElement>(null);
+  const [agreed, setAgreed] = useState(false);
   const [verified, setVerified] = useState("");
   const [waitSeconds, setWaitSeconds] = useState(0);
   const cooldownUntil = useRef(0);
@@ -260,6 +262,7 @@ export default function AuthForm({
         phone,
         name,
         password,
+        agreed,
       );
       if (result === "expired") {
         setVerified("");
@@ -453,10 +456,13 @@ export default function AuthForm({
           {visible ? <FiEyeOff /> : <FiEye />}
           {t("비밀번호 표시", "Show password")}
         </button>
+        {mode === "signup" && (
+          <Agreements group="signup" disabled={busy} onChange={setAgreed} />
+        )}
         {error && (mode === "login" || verified) && <p role="alert">{error}</p>}
         <button
           className="auth-submit"
-          disabled={busy || (mode === "signup" && !verified)}
+          disabled={busy || (mode === "signup" && (!verified || !agreed))}
         >
           {busy
             ? t("처리 중…", "Please wait…")

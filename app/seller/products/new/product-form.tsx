@@ -1,4 +1,5 @@
 "use client";
+import { Agreements } from "../../../policies/shared";
 import Select from "../../../select";
 import Image from "next/image";
 import { FiX } from "react-icons/fi";
@@ -408,6 +409,7 @@ export default function ProductForm({
                 </button>
               )}
             </div>
+            {!product && <Agreements group="product" />}
           </section>
         </fieldset>
         {message && <p role="alert">{message}</p>}

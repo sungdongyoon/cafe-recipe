@@ -1,4 +1,5 @@
 "use client";
+import { PolicyLinks } from "./policies/shared";
 
 import { mediaUrl } from "./product-media";
 import Image from "next/image";
@@ -565,6 +566,7 @@ export default function Home({
               "Café Recipe Studio connects café creators with people looking for their recipes.",
             )}
           </p>
+          <PolicyLinks />
           <small>
             {t(
               "데모 회사 정보 · 카페레시피 스튜디오",
