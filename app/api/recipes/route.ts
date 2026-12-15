@@ -55,7 +55,7 @@ export async function GET(req: NextRequest) {
       {
         amount: number;
         seller_products: {
-          seller_id: string;
+          seller_id: string | null;
           recipe_path: string;
           recipe_filename: string | null;
           extra_pdfs: { path: string; name: string }[];
@@ -78,13 +78,17 @@ export async function GET(req: NextRequest) {
   const download = params.has("download");
   let seller = "판매자";
   if (download || params.has("receipt")) {
-    const catalog = await db
-      .from("member_settings")
-      .select("nickname")
-      .eq("user_id", product.seller_id)
-      .maybeSingle();
-    if (catalog.error) return fail(503);
-    seller = catalog.data?.nickname?.trim() || seller;
+    if (product.seller_id) {
+      const catalog = await db
+        .from("member_settings")
+        .select("nickname")
+        .eq("user_id", product.seller_id)
+        .maybeSingle();
+      if (catalog.error) return fail(503);
+      seller = catalog.data?.nickname?.trim() || seller;
+    } else {
+      seller = "탈퇴한 판매자";
+    }
     if (params.has("receipt"))
       return Response.json(
         {
