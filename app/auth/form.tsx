@@ -4,10 +4,17 @@ import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { FiEye, FiEyeOff } from "react-icons/fi";
 import { browserAuth } from "../../lib/auth/browser";
-import { hasPasswordLogin, isMember } from "../../lib/auth/config";
+import {
+  requestSignupEmail,
+  completeSignup,
+  verifiedSignupEmail,
+} from "../signup/actions";
+import { isMember } from "../../lib/auth/config";
 import { useLanguage } from "../language";
-const signupPassword =
-  /^(?=.*[A-Za-z])(?=.*[0-9])(?=.*[!@#$%^*+=\-])[A-Za-z0-9!@#$%^*+=\-]{8,20}$/;
+import {
+  passwordPattern as signupPassword,
+  normalizedPhone,
+} from "../../lib/auth/validation";
 type Mode = "login" | "signup";
 export default function AuthForm({
   mode,
@@ -52,51 +59,102 @@ export default function AuthForm({
     [visible, setVisible] = useState(false);
   const [error, setError] = useState(""),
     [note, setNote] = useState("");
+
+  const [checking, setChecking] = useState(mode === "signup");
+  const [existing, setExisting] = useState(false);
+  const title =
+    mode === "login" ? t("로그인", "Log in") : t("회원가입", "Sign up");
+  const limited = t(
+    "메일 발송 또는 인증 요청 한도에 도달했습니다. 잠시 후 다시 시도해 주세요.",
+    "Too many requests. Please try again later.",
+  );
   useEffect(() => {
     if (mode !== "signup") return;
     let active = true;
-    let latest = 0;
-    async function refresh() {
-      const version = ++latest;
-      const { data, error } = await browserAuth().getUser();
-      if (!active || version !== latest) return;
-      if (error || !isMember(data.user)) {
-        setVerified("");
-        return;
+    const failed =
+      new URLSearchParams(window.location.search).get("verification") ===
+      "failed";
+    async function refresh(initial = false) {
+      try {
+        const address = await verifiedSignupEmail();
+        if (!active) return;
+        if (address) {
+          setVerified(address);
+          setEmail(address);
+          setError("");
+          setNote(
+            lang
+              ? "Email verified. Complete the remaining fields."
+              : "이메일 인증을 완료했습니다. 나머지 정보를 입력해 주세요.",
+          );
+          sessionStorage.removeItem("signup-request");
+        } else if (initial) {
+          if (failed)
+            setError(
+              lang
+                ? "Link expired or opened in a different browser. Request a new email."
+                : "인증 링크가 만료됐거나 다른 브라우저에서 열렸습니다. 가입 화면에서 인증 메일을 다시 요청해 주세요.",
+            );
+          const pending = JSON.parse(
+            sessionStorage.getItem("signup-request") || "null",
+          );
+          if (
+            typeof pending?.email === "string" &&
+            pending.sentAt > Date.now() - 3600000
+          ) {
+            setEmail(pending.email);
+            setMailSent(true);
+            cooldownUntil.current = pending.sentAt + 60000;
+            setWaitSeconds(
+              Math.max(
+                0,
+                Math.ceil((cooldownUntil.current - Date.now()) / 1000),
+              ),
+            );
+          }
+        } else {
+          setVerified("");
+          setNote("");
+        }
+      } catch {
+      } finally {
+        if (active) setChecking(false);
       }
-      const { data: token } = await browserAuth().getClaims();
-      if (!active || version !== latest) return;
-      if (hasPasswordLogin(token?.claims.amr)) {
-        router.replace("/");
-        return;
-      }
-      const address = data.user?.email ?? "";
-      setVerified(address);
-      setEmail(address);
-      setNote("");
-      setError("");
     }
-    void refresh();
-    window.addEventListener("focus", refresh);
+    void refresh(true);
+    function onFocus() {
+      void refresh();
+    }
+    window.addEventListener("focus", onFocus);
     return () => {
       active = false;
-      window.removeEventListener("focus", refresh);
+      window.removeEventListener("focus", onFocus);
     };
-  }, [mode, router]);
-  const title =
-    mode === "login" ? t("로그인", "Log in") : t("회원가입", "Sign up");
-  const redirect = () => ({
-    emailRedirectTo: window.location.origin + "/auth/callback",
-  });
-  function normalizedPhone() {
-    return /^010\d{8}$/.test(phone) ? "+82" + phone.slice(1) : "+" + phone;
+  }, [mode, lang]);
+  function registered() {
+    setExisting(true);
+    setMailSent(false);
+    setVerified("");
+    setNote("");
+    setError(
+      t(
+        "이미 가입한 이메일입니다. 로그인하거나 비밀번호를 재설정해 주세요.",
+        "Already registered. Sign in or reset your password.",
+      ),
+    );
   }
   async function sendEmail() {
-    if (busy || waiting || verified || !emailInput.current?.reportValidity())
+    if (
+      busy ||
+      checking ||
+      waiting ||
+      verified ||
+      !emailInput.current?.reportValidity()
+    )
       return;
     if (
       !window.confirm(
-        t("인증 메일을 보내시겠습니까?", "Send the verification email?"),
+        t("회원가입 인증 메일을 보내시겠습니까?", "Send a sign-up email?"),
       )
     )
       return;
@@ -104,45 +162,48 @@ export default function AuthForm({
     setNote("");
     setError("");
     try {
-      const { error } = await browserAuth().signInWithOtp({
-        email: email.trim(),
-        options: redirect(),
-      });
-      if (error?.code === "over_email_send_rate_limit") {
+      const result = await requestSignupEmail(email.trim());
+      if (result === "registered") return registered();
+      if (result === "limited") {
         startCooldown();
-        setError(
+        return setError(limited);
+      }
+      if (result === "unsupported")
+        return setError(
           t(
-            "서비스의 이메일 발송 한도에 도달했어요. 이미 받은 인증 메일을 사용하거나 나중에 다시 요청해 주세요.",
-            "Email delivery has reached its limit. Use your previous verification email or try again later.",
+            "서비스 주소 또는 localhost:3000에서 가입해 주세요.",
+            "Use the service domain or localhost:3000 to sign up.",
           ),
         );
-        return;
-      }
-      if (error?.status === 429) {
-        startCooldown();
-        setError(
-          t(
-            "요청이 너무 잦아요. 잠시 후 다시 요청해 주세요.",
-            "Too many requests. Please try again later.",
-          ),
-        );
-        return;
-      }
-      if (error) throw error;
-      startCooldown();
-      window.alert(t("인증 메일을 보냈습니다.", "Verification email sent."));
+      if (result !== "sent" && result !== "resume") throw Error();
+
       setMailSent(true);
+      startCooldown();
+      try {
+        sessionStorage.setItem(
+          "signup-request",
+          JSON.stringify({ email: email.trim(), sentAt: Date.now() }),
+        );
+      } catch {}
       setNote(
-        t(
-          "받은 메일의 인증 링크를 열어 주세요.",
-          "Open the verification link in your inbox.",
-        ),
+        result === "resume"
+          ? t(
+              "이전에 이메일을 인증한 기록이 있어요. 가입을 이어가려면 이 브라우저에서 메일의 Sign in 링크를 열어 주세요.",
+              "To resume registration, open the Sign in link in this browser.",
+            )
+          : t(
+              "메일의 인증 링크를 이 브라우저에서 열어 주세요.",
+              "Open the verification link in this browser.",
+            ),
+      );
+      window.alert(
+        t("회원가입 인증 메일을 보냈습니다.", "Sign-up email sent."),
       );
     } catch {
       setError(
         t(
-          "인증 메일을 보내지 못했어요. 이메일을 확인하고 잠시 후 다시 시도해 주세요.",
-          "Could not send the link. Check your email and try again shortly.",
+          "인증 메일을 보내지 못했습니다. 이메일 주소를 확인해 주세요.",
+          "Could not send the email. Check your email address.",
         ),
       );
     } finally {
@@ -158,13 +219,11 @@ export default function AuthForm({
     try {
       const auth = browserAuth();
       if (mode === "login") {
-        if (!window.confirm(t("로그인하시겠습니까?", "Log in?"))) return;
         const { data, error } = await auth.signInWithPassword({
           email: email.trim(),
           password,
         });
         if (error) throw error;
-        window.alert(t("로그인했습니다.", "You are logged in."));
         router.replace(isMember(data.user) ? "/" : "/login?email=check");
         return;
       }
@@ -172,17 +231,11 @@ export default function AuthForm({
         setError(passwordHint);
         return;
       }
-      const { data: current } = await auth.getUser();
-      if (
-        !verified ||
-        current.user?.email !== verified ||
-        !isMember(current.user)
-      ) {
-        setVerified("");
+      if (!verified || verified !== email) {
         setError(t("이메일을 먼저 인증해 주세요.", "Verify your email first."));
         return;
       }
-      const number = normalizedPhone();
+      const number = normalizedPhone(phone);
       if (phone.length > 11 || !/^\+[1-9]\d{7,14}$/.test(number)) {
         setError(
           t(
@@ -202,24 +255,30 @@ export default function AuthForm({
         )
       )
         return;
-      const { error } = await auth.updateUser({
+      const result = await completeSignup(
+        verified,
+        phone,
+        name,
         password,
-        data: { full_name: name.trim(), contact_phone: number },
-      });
-      if (error && error.code !== "same_password") throw error;
-      if (error) {
-        const retry = await auth.updateUser({
-          data: { full_name: name.trim(), contact_phone: number },
-        });
-        if (retry.error) throw retry.error;
+      );
+      if (result === "expired") {
+        setVerified("");
+        setMailSent(false);
+        return setError(
+          t(
+            "이메일 인증이 만료됐습니다. 다시 인증해 주세요.",
+            "Verification expired. Verify your email again.",
+          ),
+        );
       }
-      const login = await auth.signInWithPassword({
-        email: verified,
-        password,
-      });
-      if (login.error) throw login.error;
-      window.alert(t("회원가입을 완료했습니다.", "Registration complete."));
-      router.replace("/");
+      if (result !== "complete") throw Error();
+      window.alert(
+        t(
+          "회원가입을 완료했습니다. 로그인해 주세요.",
+          "Registration complete. Please sign in.",
+        ),
+      );
+      router.replace("/login");
     } catch (cause) {
       const key =
         cause && typeof cause === "object" && "code" in cause ? cause.code : "";
@@ -265,8 +324,8 @@ export default function AuthForm({
         {checkEmail && (
           <p role="status">
             {t(
-              "로그인해서 인증을 이어가세요. 이메일 미인증으로 표시되면 가입에 사용한 브라우저에서 인증 링크를 열어 주세요.",
-              "Log in to continue. If your email is unverified, open the link in the browser you used to sign up.",
+              "인증 링크를 요청한 브라우저에서 열어 주세요. 링크가 만료됐다면 인증 메일을 다시 요청해 주세요.",
+              "Open the link in the browser where you requested it. If it expired, request a new email.",
             )}
           </p>
         )}
@@ -279,10 +338,18 @@ export default function AuthForm({
               type="email"
               autoComplete="email"
               required
-              readOnly={!!verified || busy}
+              readOnly={checking || !!verified || busy}
               value={email}
               onChange={(e) => {
                 setEmail(e.target.value);
+                if (mailSent) {
+                  try {
+                    sessionStorage.removeItem("signup-request");
+                  } catch {}
+                  setWaitSeconds(0);
+                }
+
+                setExisting(false);
                 setMailSent(false);
                 setNote("");
                 setError("");
@@ -291,7 +358,7 @@ export default function AuthForm({
             {mode === "signup" && (
               <button
                 type="button"
-                disabled={busy || waiting || !!verified}
+                disabled={checking || existing || busy || waiting || !!verified}
                 onClick={sendEmail}
               >
                 {verified
@@ -305,6 +372,14 @@ export default function AuthForm({
             )}
           </div>
           {note && <p role="status">{note}</p>}
+          {mode === "signup" && !verified && error && (
+            <p role="alert">{error}</p>
+          )}
+          {existing && (
+            <Link className="underline" href="/forgot-password">
+              {t("비밀번호 찾기", "Forgot password?")}
+            </Link>
+          )}
         </div>
         {mode === "signup" && (
           <>
@@ -331,6 +406,7 @@ export default function AuthForm({
               <input
                 type="text"
                 autoComplete="name"
+                maxLength={100}
                 value={name}
                 onChange={(e) => setName(e.target.value)}
                 required
@@ -377,7 +453,7 @@ export default function AuthForm({
           {visible ? <FiEyeOff /> : <FiEye />}
           {t("비밀번호 표시", "Show password")}
         </button>
-        {error && <p role="alert">{error}</p>}
+        {error && (mode === "login" || verified) && <p role="alert">{error}</p>}
         <button
           className="auth-submit"
           disabled={busy || (mode === "signup" && !verified)}
@@ -389,6 +465,14 @@ export default function AuthForm({
               : t("회원가입 하기", "Create account")}
         </button>
       </form>
+      {mode === "login" && (
+        <div className="auth-links recovery-links">
+          <Link href="/find-email">{t("이메일 찾기", "Find email")}</Link>
+          <Link href="/forgot-password">
+            {t("비밀번호 찾기", "Forgot password?")}
+          </Link>
+        </div>
+      )}
       <div className="auth-links">
         {mode === "login" ? (
           <>

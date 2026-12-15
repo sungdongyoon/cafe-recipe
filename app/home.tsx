@@ -118,7 +118,7 @@ export default function Home({
       return;
     }
     progress.close();
-    window.alert(t("로그아웃했습니다.", "You are logged out."));
+    window.alert(t("로그아웃 되었습니다.", "You are logged out."));
     window.location.replace("/");
   }
   const [lang, setLang] = useLanguage();

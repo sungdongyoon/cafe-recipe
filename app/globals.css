@@ -1413,15 +1413,14 @@ dialog.seller-change-dialog {
 
 @keyframes show-page-loader {
   from {
-    visibility: hidden;
+    opacity: 0;
   }
   to {
-    visibility: visible;
+    opacity: 1;
   }
 }
 .page-loader {
   animation: show-page-loader 0s 120ms backwards;
-  background: oklch(0% 0 0 / 16%);
   position: fixed;
   inset: 0;
   z-index: 6;
@@ -1435,6 +1434,10 @@ dialog.seller-change-dialog {
   height: 32px;
 }
 @media (prefers-reduced-motion: no-preference) {
+  .page-loader {
+    animation-duration: 160ms;
+    animation-timing-function: ease-out;
+  }
   .page-loader .logout-spinner {
     animation: logout-spin 1s linear infinite;
   }
@@ -1529,4 +1532,32 @@ dialog.seller-change-dialog {
   padding-inline-start: 12px;
   background: var(--surface);
   color: var(--ink);
+}
+
+.auth-links.recovery-links {
+  gap: 20px;
+  margin-top: 12px;
+  font-size: 13px;
+}
+.recovery-links a {
+  padding-block: 8px;
+  color: var(--muted);
+  text-decoration: none;
+}
+.recovery-links a:hover {
+  text-decoration: underline;
+}
+.recovery-links + .auth-links {
+  border-top: 1px solid var(--line);
+  margin-top: 12px;
+  padding-top: 16px;
+}
+.recovery-result {
+  display: grid;
+  gap: 8px;
+  padding: 16px;
+  border-radius: 8px;
+  background: var(--paper);
+  font-size: 14px;
+  overflow-wrap: anywhere;
 }
